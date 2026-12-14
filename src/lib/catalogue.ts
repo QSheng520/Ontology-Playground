@@ -294,6 +294,13 @@ export function getCatalogueIndexUrl(
   return new URL('catalogue.json', directoryBase).href;
 }
 
+function getResponseMediaType(response: Response): string {
+  return (response.headers.get('content-type') ?? '')
+    .split(';', 1)[0]
+    .trim()
+    .toLowerCase();
+}
+
 async function fetchCatalogueIndex(
   indexUrl: string,
   bypassBrowserCache = false,
@@ -317,11 +324,25 @@ async function fetchCatalogueIndex(
     );
   }
 
+  const mediaType = getResponseMediaType(response);
+  if (mediaType === 'text/html' || mediaType === 'application/xhtml+xml') {
+    // Static hosts fall back to the SPA entry document for missing paths, so a
+    // 200 HTML response usually means the build artifact was never generated.
+    throw new CatalogueLoadError(
+      'Catalogue index is missing: the server returned HTML instead of '
+        + 'catalogue.json (run "npm run catalogue:build")',
+    );
+  }
+
   let value: unknown;
   try {
     value = await response.json();
   } catch {
-    throw new CatalogueLoadError('Catalogue index is not valid JSON');
+    throw new CatalogueLoadError(
+      mediaType && !mediaType.endsWith('json')
+        ? `Catalogue index is not valid JSON (received ${mediaType})`
+        : 'Catalogue index is not valid JSON',
+    );
   }
   const catalogue = parseCatalogue(value);
   if (

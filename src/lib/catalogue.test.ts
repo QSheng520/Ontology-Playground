@@ -526,6 +526,43 @@ describe('catalogue loader', () => {
     expect(indexRequests).toBe(2);
   });
 
+  it('explains when an HTML fallback hid a missing catalogue artifact', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('<!doctype html><html></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      }),
+    );
+
+    await expect(loadCatalogueIndex('/playground/')).rejects.toThrow(
+      'Catalogue index is missing: the server returned HTML instead of '
+        + 'catalogue.json (run "npm run catalogue:build")',
+    );
+  });
+
+  it('reports the received media type when the index is not JSON', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('not json', {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain' },
+      }),
+    );
+
+    await expect(loadCatalogueIndex('/playground/')).rejects.toThrow(
+      'Catalogue index is not valid JSON (received text/plain)',
+    );
+  });
+
+  it('rejects invalid JSON served as application/json', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      response('{not-json'),
+    );
+
+    await expect(loadCatalogueIndex('/playground/')).rejects.toThrow(
+      'Catalogue index is not valid JSON',
+    );
+  });
+
   it('rejects malformed payload JSON after verifying its hash', async () => {
     const content = '{not-json';
     vi.spyOn(globalThis, 'fetch').mockImplementation(
