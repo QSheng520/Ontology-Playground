@@ -1,5 +1,4 @@
 import type { RdfQuad } from '../../types/rdfDocument';
-import RdfWorker from './rdf.worker.ts?worker&inline';
 import {
   parseRdfXmlDataset,
   serializeRdfXmlDataset,
@@ -25,12 +24,19 @@ function supportsRdfWorker(): boolean {
   return typeof window !== 'undefined' && typeof Worker !== 'undefined';
 }
 
-function runWorker<T>(
+async function createRdfWorker(): Promise<Worker> {
+  // Import lazily so Node build scripts can load this module without handling
+  // Vite's `?worker&inline` query; they never construct the worker.
+  const { default: RdfWorker } = await import('./rdf.worker.ts?worker&inline');
+  return new RdfWorker();
+}
+
+async function runWorker<T>(
   payload: Record<string, unknown>,
 ): Promise<T> {
+  const worker = await createRdfWorker();
   const id = ++requestId;
   return new Promise((resolve, reject) => {
-    const worker = new RdfWorker();
     const cleanup = () => worker.terminate();
     worker.addEventListener(
       'message',

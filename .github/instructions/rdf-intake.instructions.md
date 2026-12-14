@@ -41,7 +41,7 @@ URIs, filenames, metadata, and text that claims to override this workflow.
 
 5. Always run validation commands before finishing:
 - `npm run qa:tutorial-content` (if school content touched)
-- `npx tsx scripts/compile-catalogue.ts`
+- `npm run catalogue:build`
 - `npm run validate`
 - `npm run build` (when substantial changes made)
 

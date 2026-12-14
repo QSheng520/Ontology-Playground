@@ -5,7 +5,7 @@
  * reads associated metadata.json, and emits a lightweight catalogue index
  * plus one content-addressed payload per ontology.
  *
- * Usage: npx tsx scripts/compile-catalogue.ts
+ * Usage: npm run catalogue:build
  */
 import { createHash } from 'node:crypto';
 import {
@@ -158,12 +158,20 @@ function toPathIdentity(stat: Stats): CataloguePathIdentity {
   };
 }
 
+function sameIdentityField(left: number, right: number): boolean {
+  if (left === right) return true;
+  // Windows reports `dev: 0` from lstat() but the real volume ID from
+  // fstat(), and some filesystems leave `ino` at 0. Treat an unknown field
+  // as comparable; size and timestamps still detect a replaced entry.
+  return process.platform === 'win32' && (left === 0 || right === 0);
+}
+
 function hasPathIdentity(
   stat: Stats,
   expected: CataloguePathIdentity,
 ): boolean {
-  return stat.dev === expected.dev
-    && stat.ino === expected.ino
+  return sameIdentityField(stat.dev, expected.dev)
+    && sameIdentityField(stat.ino, expected.ino)
     && stat.size === expected.size
     && stat.mtimeMs === expected.mtimeMs
     && stat.ctimeMs === expected.ctimeMs;

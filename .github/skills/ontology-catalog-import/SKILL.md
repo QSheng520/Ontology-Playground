@@ -68,7 +68,7 @@ data/reference/FNF-2026-06-01-01002-0268.csv
 
 Run:
 
-- `npx tsx scripts/compile-catalogue.ts`
+- `npm run catalogue:build`
 - `npm run validate`
 
 ## Done Criteria
