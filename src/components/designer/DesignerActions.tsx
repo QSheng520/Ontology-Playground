@@ -16,6 +16,7 @@ import {
   isRdfDocumentDirty,
   isSameRdfDocumentRevision,
 } from '../../lib/rdf/document';
+import { useTranslation } from '../../i18n';
 
 interface DesignerToolbarProps {
   catalogueEntry?: CatalogueEntry | null;
@@ -29,6 +30,7 @@ export function DesignerToolbar({
   catalogueEntry,
   onNewOntology,
 }: DesignerToolbarProps = {}) {
+  const { t, language } = useTranslation();
   const {
     ontology,
     rdfDocument,
@@ -102,7 +104,7 @@ export function DesignerToolbar({
     } catch (error) {
       if (!isCurrentRequest()) return;
       setExportError(
-        error instanceof Error ? error.message : 'RDF export failed',
+        error instanceof Error ? error.message : t('designer.actions.exportFailed'),
       );
     } finally {
       if (isCurrentRequest()) setIsExporting(false);
@@ -139,7 +141,7 @@ export function DesignerToolbar({
   const handleSubmitToCatalogue = () => {
     if (rdfDocument) {
       setExportError(
-        'Source-backed RDF cannot be submitted as a projection-only catalogue entry.',
+        t('designer.actions.submitProjectionOnlyError'),
       );
       return;
     }
@@ -151,25 +153,25 @@ export function DesignerToolbar({
   return (
     <>
       <div className="designer-toolbar">
-        <button className="designer-toolbar-btn" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)">
+        <button className="designer-toolbar-btn" onClick={undo} disabled={!canUndo} title={t('designer.actions.undo')}>
           <Undo2 size={14} />
         </button>
-        <button className="designer-toolbar-btn" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
+        <button className="designer-toolbar-btn" onClick={redo} disabled={!canRedo} title={t('designer.actions.redo')}>
           <Redo2 size={14} />
         </button>
         <div className="designer-toolbar-sep" />
-        <button className="designer-toolbar-btn" onClick={handleNewOntology} title="New ontology">
-          <FilePlus size={14} /> New
+        <button className="designer-toolbar-btn" onClick={handleNewOntology} title={t('designer.actions.newTooltip')}>
+          <FilePlus size={14} /> {t('designer.actions.new')}
         </button>
-        <button className="designer-toolbar-btn" onClick={handleValidate} title="Validate ontology">
-          <CheckCircle size={14} /> Validate
+        <button className="designer-toolbar-btn" onClick={handleValidate} title={t('designer.actions.validateTooltip')}>
+          <CheckCircle size={14} /> {t('designer.actions.validate')}
         </button>
         <div className="designer-toolbar-sep" />
         {!rdfDocument && (
           <select
-            aria-label="RDF export profile"
+            aria-label={t('designer.actions.exportProfile')}
             className="designer-toolbar-select"
-            title="RDF export profile"
+            title={t('designer.actions.exportProfile')}
             value={rdfExportProfile}
             onChange={(event) => {
               const profile = event.target.value;
@@ -178,13 +180,13 @@ export function DesignerToolbar({
               }
             }}
           >
-            <option value="playground">Playground round-trip</option>
-            <option value="standards">Standards-oriented OWL + SHACL</option>
+            <option value="playground">{t('designer.actions.profilePlayground')}</option>
+            <option value="standards">{t('designer.actions.profileStandards')}</option>
           </select>
         )}
         {rdfDocument && (
           <label
-            title="Add explicit PROV derivation metadata to this export"
+            title={t('designer.actions.provenanceTooltip')}
             style={{ alignItems: 'center', display: 'flex', fontSize: 11, gap: 4 }}
           >
             <input
@@ -193,7 +195,7 @@ export function DesignerToolbar({
               onChange={(event) =>
                 setIncludeDerivationMetadata(event.target.checked)}
             />
-            Add provenance
+            {t('designer.actions.addProvenance')}
           </label>
         )}
         <button
@@ -201,32 +203,32 @@ export function DesignerToolbar({
           onClick={() => void handleExportRDF()}
           disabled={isExporting}
           title={rdfDocument
-            ? 'Export the complete RDF document'
-            : 'Export RDF'}
+            ? t('designer.actions.exportCompleteTooltip')
+            : t('designer.actions.exportRdfTooltip')}
         >
           <Download size={14} />
           {isExporting
-            ? 'Preparing…'
+            ? t('designer.actions.preparing')
             : rdfDocument
               ? includeDerivationMetadata
-                ? 'Export derived RDF'
+                ? t('designer.actions.exportDerived')
                 : isRdfDocumentDirty(rdfDocument)
-                ? 'Export complete modified RDF'
-                : 'Export original RDF'
-              : 'Export RDF'}
+                ? t('designer.actions.exportModified')
+                : t('designer.actions.exportOriginal')
+              : t('designer.actions.exportRdf')}
         </button>
-        <button className="designer-toolbar-btn" onClick={handleLoadInPlayground} title="Load in Playground">
-          <Upload size={14} /> Load in Playground
+        <button className="designer-toolbar-btn" onClick={handleLoadInPlayground} title={t('designer.actions.loadInPlayground')}>
+          <Upload size={14} /> {t('designer.actions.loadInPlayground')}
         </button>
         <button
           className="designer-toolbar-btn submit"
           onClick={handleSubmitToCatalogue}
           disabled={Boolean(rdfDocument)}
           title={rdfDocument
-            ? 'Source-backed RDF submission is not supported'
-            : 'Submit to community catalogue'}
+            ? t('designer.actions.submitUnsupportedTooltip')
+            : t('designer.actions.submitTooltip')}
         >
-          <Github size={14} /> Submit to Catalogue
+          <Github size={14} /> {t('designer.actions.submit')}
         </button>
       </div>
 
@@ -237,13 +239,23 @@ export function DesignerToolbar({
       )}
       {lastRdfExport && (
         <div className="designer-import-error" role="status">
-          {lastRdfExport.kind} export: source{' '}
-          {lastRdfExport.sourceTripleCount.toLocaleString()} statements;
-          exported {lastRdfExport.exportedTripleCount.toLocaleString()};
-          patches {lastRdfExport.patchCount.toLocaleString()};
-          provenance {lastRdfExport.derivationMetadataIncluded
-            ? 'included'
-            : 'not included'}.
+          {t('designer.actions.exportSummary', {
+            kind: t(lastRdfExport.kind === 'modified'
+              ? 'designer.actions.kind.modified'
+              : 'designer.actions.kind.original'),
+            source: lastRdfExport.sourceTripleCount.toLocaleString(
+              language === 'zh' ? 'zh-CN' : 'en',
+            ),
+            exported: lastRdfExport.exportedTripleCount.toLocaleString(
+              language === 'zh' ? 'zh-CN' : 'en',
+            ),
+            patches: lastRdfExport.patchCount.toLocaleString(
+              language === 'zh' ? 'zh-CN' : 'en',
+            ),
+            provenance: t(lastRdfExport.derivationMetadataIncluded
+              ? 'designer.actions.provenanceIncluded'
+              : 'designer.actions.provenanceNotIncluded'),
+          })}
         </div>
       )}
 
@@ -258,6 +270,7 @@ export function DesignerToolbar({
  * Validation feedback — rendered in the sidebar.
  */
 export function DesignerValidation() {
+  const { t } = useTranslation();
   const validationErrors = useDesignerStore((s) => s.validationErrors);
   const lastValidatedAt = useDesignerStore((s) => s._lastValidatedAt);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -277,7 +290,7 @@ export function DesignerValidation() {
     return (
       <div className="designer-validation-success">
         <div className="designer-validation-header" style={{ color: 'var(--ms-green, #16c60c)' }}>
-          <CheckCircle size={14} /> No issues found
+          <CheckCircle size={14} /> {t('designer.actions.validationSuccess')}
         </div>
       </div>
     );
@@ -286,7 +299,12 @@ export function DesignerValidation() {
   return (
     <div className="designer-validation-errors">
       <div className="designer-validation-header">
-        <AlertTriangle size={14} /> {validationErrors.length} issue{validationErrors.length > 1 ? 's' : ''} to fix
+        <AlertTriangle size={14} /> {t(
+          validationErrors.length === 1
+            ? 'designer.actions.issuesOne'
+            : 'designer.actions.issuesOther',
+          { count: validationErrors.length },
+        )}
       </div>
       <ul>
         {validationErrors.map((err, i) => (

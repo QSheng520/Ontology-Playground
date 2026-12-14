@@ -17,12 +17,14 @@ import {
   getOntologyDesignerScaleError,
 } from '../lib/ontologyScale';
 import { SourceFidelityNote } from './SourceFidelityNote';
+import { translate, useTranslation } from '../i18n';
 
 interface OntologyDesignerProps {
   route: Route & { page: 'designer' };
 }
 
 export function OntologyDesigner({ route }: OntologyDesignerProps) {
+  const { t, language } = useTranslation();
   const {
     ontology,
     rdfDocument,
@@ -127,7 +129,10 @@ export function OntologyDesigner({ route }: OntologyDesignerProps) {
           setLoadError(
             error instanceof Error
               ? error.message
-              : 'Failed to load catalogue ontology.',
+              : translate(
+                useAppStore.getState().language,
+                'designer.loadFailed',
+              ),
           );
         }
       }
@@ -143,7 +148,7 @@ export function OntologyDesigner({ route }: OntologyDesignerProps) {
       {/* Top bar */}
       <div className="designer-topbar">
         <button className="designer-back-btn" onClick={() => navigate({ page: 'home' })}>
-          <ArrowLeft size={16} /> Back
+          <ArrowLeft size={16} /> {t('common.back')}
         </button>
         <div className="designer-meta-fields">
           <input
@@ -151,10 +156,10 @@ export function OntologyDesigner({ route }: OntologyDesignerProps) {
             type="text"
             value={ontology.name}
             onChange={(e) => setOntologyName(e.target.value)}
-            placeholder="Ontology name"
+            placeholder={t('designer.namePlaceholder')}
             disabled={!canEditOntologyName}
             title={!canEditOntologyName
-              ? 'This value has no unambiguous RDF label mapping'
+              ? t('designer.nameLockedTitle')
               : undefined}
           />
           <input
@@ -162,10 +167,10 @@ export function OntologyDesigner({ route }: OntologyDesignerProps) {
             type="text"
             value={ontology.description}
             onChange={(e) => setOntologyDescription(e.target.value)}
-            placeholder="Description"
+            placeholder={t('common.description')}
             disabled={!canEditOntologyDescription}
             title={!canEditOntologyDescription
-              ? 'This value has no unambiguous RDF comment mapping'
+              ? t('designer.descriptionLockedTitle')
               : undefined}
           />
         </div>
@@ -178,20 +183,27 @@ export function OntologyDesigner({ route }: OntologyDesignerProps) {
       {mutationError && (
         <div role="alert" className="designer-import-error">
           {mutationError}{' '}
-          <button type="button" onClick={clearMutationError}>Dismiss</button>
+          <button type="button" onClick={clearMutationError}>{t('designer.dismiss')}</button>
         </div>
       )}
       {rdfDocument && (
         <SourceFidelityNote className="designer-source-fidelity-note">
-          <strong>Complete RDF mode:</strong> The full source for{' '}
-          {editingCatalogueEntry?.name ?? ontology.name} remains authoritative.
-          Only unambiguous labels, comments, and direct subclass edges are
-          editable; all other RDF statements remain preserved and read-only.
-          {' '}Source SHA-256: <code>{rdfDocument.source.hash}</code>;
-          source statements: {rdfDocument.originalQuads.length.toLocaleString()};
-          current statements:{' '}
-          {rdfDocumentStatementCount(rdfDocument).toLocaleString()};
-          patches: {rdfDocument.patches.length.toLocaleString()}.
+          <strong>{t('designer.completeMode')}</strong>{' '}
+          {t('designer.completeMode.a')}
+          {editingCatalogueEntry?.name ?? ontology.name}
+          {t('designer.completeMode.b')}
+          {' '}{t('designer.sourceHash')} <code>{rdfDocument.source.hash}</code>{' '}
+          {t('designer.sourceStats', {
+            source: rdfDocument.originalQuads.length.toLocaleString(
+              language === 'zh' ? 'zh-CN' : 'en',
+            ),
+            current: rdfDocumentStatementCount(rdfDocument).toLocaleString(
+              language === 'zh' ? 'zh-CN' : 'en',
+            ),
+            patches: rdfDocument.patches.length.toLocaleString(
+              language === 'zh' ? 'zh-CN' : 'en',
+            ),
+          })}
         </SourceFidelityNote>
       )}
 

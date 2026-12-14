@@ -47,6 +47,7 @@ import {
 } from '../lib/graphPositionPersistence';
 import { GraphLegend } from './GraphLegend';
 import { LargeGraphControls } from './LargeGraphControls';
+import { translate, useTranslation } from '../i18n';
 import { useGraphNodeActionPosition } from './useGraphNodeActionPosition';
 
 // Register fcose layout
@@ -163,6 +164,7 @@ function readGraphColors(darkMode: boolean, el?: HTMLElement | null): GraphColor
 }
 
 export function OntologyGraph() {
+  const { t, language } = useTranslation();
   const cyRef = useRef<Core | null>(null);
   const [graphInstance, setGraphInstance] = useState<Core | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1027,7 +1029,10 @@ export function OntologyGraph() {
       }
       const message = error instanceof Error
         ? error.message
-        : 'The graph could not be rendered';
+        : translate(
+          useAppStore.getState().language,
+          'graph.couldNotRender',
+        );
       setLayoutError(message);
       updateLayoutStatus('error');
     }
@@ -1330,7 +1335,7 @@ export function OntologyGraph() {
 
     const cy = getCy();
     if (!cy) {
-      setPngExportError('The graph is not ready to export yet. Try again in a moment.');
+      setPngExportError(t('graph.notReady'));
       return;
     }
 
@@ -1345,7 +1350,7 @@ export function OntologyGraph() {
         createPngExportOptions(bb.w, bb.h, bg),
       );
       if (!(await isValidPngBlob(pngBlob))) {
-        throw new Error('The browser returned an invalid or empty PNG.');
+        throw new Error(t('graph.invalidPng'));
       }
 
       const url = URL.createObjectURL(pngBlob);
@@ -1363,9 +1368,7 @@ export function OntologyGraph() {
     } catch (error) {
       console.error('PNG export failed', error);
       if (mountedRef.current) {
-        setPngExportError(
-          'Could not create a PNG in this browser. Reduce the visible graph with search or detail controls, then try again.',
-        );
+        setPngExportError(t('graph.pngFailed'));
       }
     } finally {
       if (mountedRef.current) setIsExportingPng(false);
@@ -1394,7 +1397,7 @@ export function OntologyGraph() {
         data-catalogue-id={currentCatalogueEntry?.id}
         data-layout-status={layoutStatus}
         role="img"
-        aria-label={describeOntologyGraph(currentOntology, graphView)}
+        aria-label={describeOntologyGraph(currentOntology, graphView, language)}
       />
 
       {isBoundedView && (
@@ -1425,19 +1428,25 @@ export function OntologyGraph() {
             left: neighborActionPosition.left,
             top: neighborActionPosition.top,
           }}
-          aria-label={`Expand ${selectedOverviewEntity.name} to show ${
-            selectedOverviewEntity.hiddenNeighborCount
-          } hidden ${
-            selectedOverviewEntity.hiddenNeighborCount === 1
-              ? 'neighbor'
-              : 'neighbors'
-          }`}
+          aria-label={selectedOverviewEntity.hiddenNeighborCount === 1
+            ? t('graph.expandHiddenAriaOne', {
+              name: selectedOverviewEntity.name,
+            })
+            : t('graph.expandHiddenAriaOther', {
+              name: selectedOverviewEntity.name,
+              count: selectedOverviewEntity.hiddenNeighborCount.toLocaleString(
+                language === 'zh' ? 'zh-CN' : 'en',
+              ),
+            })}
           onClick={handleExpandSelectedEntity}
         >
-          Show {selectedOverviewEntity.hiddenNeighborCount.toLocaleString()}{' '}
           {selectedOverviewEntity.hiddenNeighborCount === 1
-            ? 'neighbor'
-            : 'neighbors'}
+            ? t('graph.showNeighborOne')
+            : t('graph.showNeighborOther', {
+              count: selectedOverviewEntity.hiddenNeighborCount.toLocaleString(
+                language === 'zh' ? 'zh-CN' : 'en',
+              ),
+            })}
         </button>
       )}
 
@@ -1449,18 +1458,18 @@ export function OntologyGraph() {
         >
           {layoutStatus === 'error' ? (
             <>
-              <strong>Graph rendering failed</strong>
+              <strong>{t('graph.renderFailed')}</strong>
               <span>{layoutError}</span>
               <button type="button" onClick={handleResumeLayout}>
-                Try again
+                {t('graph.tryAgain')}
               </button>
             </>
           ) : layoutStatus === 'cancelled' ? (
             <>
-              <strong>Rendering paused</strong>
-              <span>The bounded graph was not rendered.</span>
+              <strong>{t('graph.renderingPaused')}</strong>
+              <span>{t('graph.boundedNotRendered')}</span>
               <button type="button" onClick={handleResumeLayout}>
-                Resume rendering
+                {t('graph.resumeRendering')}
               </button>
             </>
           ) : (
@@ -1468,15 +1477,15 @@ export function OntologyGraph() {
               <strong>
                 {isBoundedView
                   ? layoutStatus === 'scheduled'
-                    ? 'Preparing bounded graph'
-                    : 'Laying out bounded graph'
-                  : 'Laying out graph'}
+                    ? t('graph.preparingBounded')
+                    : t('graph.layingOutBounded')
+                  : t('graph.layingOut')}
               </strong>
               <span>
-                Navigation and size-aware controls remain available.
+                {t('graph.navigationAvailable')}
               </span>
               <button type="button" onClick={handleCancelLayout}>
-                Cancel rendering
+                {t('graph.cancelRendering')}
               </button>
             </>
           )}
@@ -1486,7 +1495,7 @@ export function OntologyGraph() {
       {focusNodeId && !isBoundedView && (
         <div className="graph-focus-badge">
           <Crosshair size={13} />
-          <span>Focus mode</span>
+          <span>{t('graph.focusMode')}</span>
           <button
             className="graph-focus-exit"
             onClick={() => {
@@ -1495,7 +1504,7 @@ export function OntologyGraph() {
               if (cy) cy.elements().removeClass('dimmed');
             }}
           >
-            Click background or ✕ to exit
+            {t('graph.exitFocus')}
           </button>
         </div>
       )}
@@ -1504,8 +1513,8 @@ export function OntologyGraph() {
         <button
           className="graph-control-btn"
           onClick={handleZoomIn}
-          title="Zoom In"
-          aria-label="Zoom in"
+          title={t('graph.zoomInTitle')}
+          aria-label={t('graph.zoomInAria')}
           disabled={graphZoom >= MAX_GRAPH_ZOOM - 0.001}
         >
           <ZoomIn size={18} />
@@ -1513,16 +1522,16 @@ export function OntologyGraph() {
         <button
           className="graph-control-btn"
           onClick={handleZoomOut}
-          title="Zoom Out"
-          aria-label="Zoom out"
+          title={t('graph.zoomOutTitle')}
+          aria-label={t('graph.zoomOutAria')}
           disabled={graphZoom <= MIN_GRAPH_ZOOM + 0.001}
         >
           <ZoomOut size={18} />
         </button>
-        <button className="graph-control-btn" onClick={handleFit} title="Fit to View" aria-label="Fit graph to view">
+        <button className="graph-control-btn" onClick={handleFit} title={t('graph.fitTitle')} aria-label={t('graph.fitAria')}>
           <Maximize2 size={18} />
         </button>
-        <button className="graph-control-btn" onClick={handleReset} title="Reset Layout" aria-label="Reset graph layout">
+        <button className="graph-control-btn" onClick={handleReset} title={t('graph.resetTitle')} aria-label={t('graph.resetAria')}>
           <RotateCcw size={18} />
         </button>
         <button
@@ -1530,17 +1539,17 @@ export function OntologyGraph() {
           onClick={handleDownload}
           title={
             isExportingPng
-              ? 'Preparing PNG'
+              ? t('graph.preparingPng')
               : isBoundedView
-                ? 'Download Visible Graph as PNG'
-                : 'Download Graph as PNG'
+                ? t('graph.downloadVisiblePng')
+                : t('graph.downloadPng')
           }
           aria-label={
             isExportingPng
-              ? 'Preparing PNG'
+              ? t('graph.preparingPng')
               : isBoundedView
-                ? 'Download Visible Graph as PNG'
-                : 'Download Graph as PNG'
+                ? t('graph.downloadVisiblePng')
+                : t('graph.downloadPng')
           }
           aria-busy={isExportingPng}
           disabled={isExportingPng}
@@ -1557,7 +1566,7 @@ export function OntologyGraph() {
           <button
             type="button"
             onClick={() => setPngExportError(null)}
-            aria-label="Dismiss PNG export error"
+            aria-label={t('graph.dismissPngError')}
           >
             <X size={16} aria-hidden="true" />
           </button>

@@ -1,5 +1,6 @@
 import { designerTemplates } from '../../data/designerTemplates';
 import { useDesignerStore } from '../../store/designerStore';
+import { useTranslation } from '../../i18n';
 
 interface TemplatePickerProps {
   onTemplateSelected?: () => void;
@@ -9,26 +10,27 @@ export function TemplatePicker({
   onTemplateSelected,
 }: TemplatePickerProps = {}) {
   const loadDraft = useDesignerStore((s) => s.loadDraft);
+  const { t } = useTranslation();
 
   return (
     <div className="template-picker">
       <div className="template-picker-header">
-        <h3>Start from a template</h3>
-        <p>Pick a domain to get started quickly, or add entities manually.</p>
+        <h3>{t('designer.template.title')}</h3>
+        <p>{t('designer.template.subtitle')}</p>
       </div>
       <div className="template-picker-grid">
-        {designerTemplates.map((t) => (
+        {designerTemplates.map((template) => (
           <button
-            key={t.id}
+            key={template.id}
             className="template-card"
             onClick={() => {
-              loadDraft(t.ontology);
+              loadDraft(template.ontology);
               onTemplateSelected?.();
             }}
           >
-            <span className="template-card-icon">{t.icon}</span>
-            <span className="template-card-label">{t.label}</span>
-            <span className="template-card-desc">{t.description}</span>
+            <span className="template-card-icon">{template.icon}</span>
+            <span className="template-card-label">{template.label}</span>
+            <span className="template-card-desc">{template.description}</span>
           </button>
         ))}
       </div>

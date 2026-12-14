@@ -18,6 +18,7 @@ import {
   parseOntologyValue,
   type OntologySchemaIssue,
 } from '../lib/ontologySchema';
+import { translate, useTranslation } from '../i18n';
 
 // Web Speech API types
 interface SpeechRecognitionEvent extends Event {
@@ -112,6 +113,7 @@ function formatValidationErrors(errors: ValidationError[]): string {
 }
 
 export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
+  const { t } = useTranslation();
   const [description, setDescription] = useState('');
   const [step, setStep] = useState<Step>('input');
   const [generatedOntology, setGeneratedOntology] = useState<Ontology | null>(null);
@@ -159,11 +161,12 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
         if (requestVersion.current === version && !controller.signal.aborted) setConnector(metadata);
       } catch (err) {
         if (requestVersion.current !== version || (controller.signal.aborted && !timedOut)) return;
+        const language = useAppStore.getState().language;
         setConnectorError(timedOut
-          ? 'Loading the generation connector timed out. Reload the connector to try again.'
+          ? translate(language, 'nlBuilder.connectorTimedOut')
           : err instanceof Error && err.message.startsWith('Generation')
             ? err.message
-            : 'Generation connector could not be loaded. Check your connection or contact your administrator.');
+            : translate(language, 'nlBuilder.connectorLoadFailed'));
       } finally {
         clearTimeout(timeout);
       }
@@ -204,7 +207,7 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
   const startRecording = () => {
     const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognitionAPI) {
-      setVoiceError('Speech recognition not supported');
+      setVoiceError(t('nlBuilder.voice.notSupported'));
       return;
     }
 
@@ -232,14 +235,14 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
         
         // Handle specific errors
         if (errorEvent.error === 'network') {
-          setVoiceError('Network error - try Chrome or Safari');
+          setVoiceError(t('nlBuilder.voice.network'));
           shouldKeepListeningRef.current = false;
           setIsRecording(false);
           return;
         }
         
         if (errorEvent.error === 'service-not-allowed' || errorEvent.error === 'not-allowed') {
-          setVoiceError('Microphone access denied');
+          setVoiceError(t('nlBuilder.voice.micDenied'));
           shouldKeepListeningRef.current = false;
           setIsRecording(false);
           return;
@@ -256,7 +259,7 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
         }
         
         if (errorEvent.error !== 'aborted') {
-          setVoiceError('Voice input failed. Please type your description or try again.');
+          setVoiceError(t('nlBuilder.voice.failed'));
           shouldKeepListeningRef.current = false;
           setIsRecording(false);
         }
@@ -278,7 +281,7 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
       try {
         recognition.start();
       } catch {
-        setVoiceError('Failed to start - try Chrome or Safari');
+        setVoiceError(t('nlBuilder.voice.startFailed'));
         shouldKeepListeningRef.current = false;
         setIsRecording(false);
       }
@@ -376,13 +379,13 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
     } catch (err) {
       if (requestVersion.current !== version || (controller.signal.aborted && !timedOut)) return;
       setError(timedOut
-        ? 'Generation timed out. No automatic retry was made.'
+        ? t('nlBuilder.timedOut')
         : err instanceof Error && (err.message.startsWith('Generation')
           || err.message.startsWith('The generation')
           || err.message.startsWith('Ontology')
           || err.message.startsWith('Generated ontology'))
           ? err.message
-          : 'Failed to generate ontology. Check your connection and try again.');
+          : t('nlBuilder.generateFailed'));
       setStep('error');
     } finally {
       clearTimeout(timeout);
@@ -407,10 +410,10 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
     } catch (err) {
       setError(
         err instanceof SyntaxError
-          ? 'Invalid JSON in editor'
+          ? t('nlBuilder.invalidJson')
           : err instanceof Error
             ? err.message
-            : 'Invalid ontology in editor',
+            : t('nlBuilder.invalidOntology'),
       );
     }
   };
@@ -429,10 +432,10 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
   };
 
   const examplePrompts = [
-    "I run a hospital with doctors, patients, and departments. Patients visit doctors for appointments.",
-    "An e-commerce platform with products, customers, orders, and reviews. Customers can return items.",
-    "A university with students, professors, courses, and departments. Students enroll in courses.",
-    "A restaurant chain with locations, employees, menu items, and customer orders with reservations.",
+    t('nlBuilder.example.hospital'),
+    t('nlBuilder.example.ecommerce'),
+    t('nlBuilder.example.university'),
+    t('nlBuilder.example.restaurant'),
   ];
 
   return (
@@ -453,9 +456,9 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Sparkles size={20} style={{ color: 'var(--accent)' }} />
-            <h2>Describe Your Ontology</h2>
+            <h2>{t('nlBuilder.title')}</h2>
           </div>
-          <button className="modal-close" onClick={handleClose} aria-label="Close ontology builder">
+          <button className="modal-close" onClick={handleClose} aria-label={t('nlBuilder.closeAria')}>
             <X size={20} />
           </button>
         </div>
@@ -463,42 +466,44 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
             {step === 'input' && (
               <div className="nl-builder-content">
                 <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
-                  Describe your business scenario in natural language or use voice input. 
-                  AI will extract entities, relationships, and properties to create an ontology.
+                  {t('nlBuilder.intro')}
                 </p>
 
                 {connector ? (
                   <div className="generation-connector-disclosure">
-                    <p>Selected generation connector: <strong>{connector.name}</strong></p>
-                    <p>Provider destination: <code>{connector.destination}</code></p>
+                    <p>{t('nlBuilder.connectorSelected')} <strong>{connector.name}</strong></p>
+                    <p>{t('nlBuilder.providerDestination')} <code>{connector.destination}</code></p>
                     <label>
                       <input
                         type="checkbox"
                         checked={consent}
                         onChange={event => setConsent(event.target.checked)}
                       />
-                      I consent to send my description to {connector.name} at {connector.destination}.
+                      {t('nlBuilder.consent', {
+                        name: connector.name,
+                        destination: connector.destination,
+                      })}
                     </label>
-                    <p>Your description is sent to this connector only when you choose Generate Ontology.</p>
+                    <p>{t('nlBuilder.consentNote')}</p>
                   </div>
                 ) : connectorError ? (
                   <div role="alert">
                     <p>{connectorError}</p>
-                    <button onClick={reloadConnector}>Reload connector</button>
+                    <button onClick={reloadConnector}>{t('nlBuilder.reloadConnector')}</button>
                   </div>
                 ) : (
-                  <p role="status">Loading generation connector…</p>
+                  <p role="status">{t('nlBuilder.loadingConnector')}</p>
                 )}
                 {voiceSupported && (
-                  <p>Voice input uses your browser's speech service, which may process audio remotely, separately from the generation connector.</p>
+                  <p>{t('nlBuilder.voicePrivacy')}</p>
                 )}
-                
-                <p id="generation-description-warning">Do not include secrets or sensitive personal information.</p>
+
+                <p id="generation-description-warning">{t('nlBuilder.sensitiveWarning')}</p>
                 <div className="nl-input-wrapper">
                   <textarea
                     className="nl-input-textarea"
                     aria-describedby="generation-description-warning"
-                    placeholder="Describe your business scenario..."
+                    placeholder={t('nlBuilder.placeholder')}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     rows={5}
@@ -507,7 +512,8 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
                     <button
                       className={`voice-btn ${isRecording ? 'recording' : ''}`}
                       onClick={toggleRecording}
-                      title={isRecording ? 'Stop recording' : 'Start voice input'}
+                      title={isRecording ? t('nlBuilder.stopRecording') : t('nlBuilder.startVoice')}
+                      aria-label={isRecording ? t('nlBuilder.stopRecording') : t('nlBuilder.startVoice')}
                       type="button"
                     >
                       {isRecording ? <MicOff size={20} /> : <Mic size={20} />}
@@ -515,16 +521,21 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
                   )}
                 </div>
                 <p aria-live="polite">
-                  {description.length} / {MAX_DESCRIPTION_LENGTH} characters
+                  {t('nlBuilder.charCount', {
+                    count: description.length,
+                    max: MAX_DESCRIPTION_LENGTH,
+                  })}
                 </p>
                 {description.length > MAX_DESCRIPTION_LENGTH && (
-                  <p role="alert">Description must be at most {MAX_DESCRIPTION_LENGTH} characters, including voice input.</p>
+                  <p role="alert">
+                    {t('nlBuilder.tooLong', { max: MAX_DESCRIPTION_LENGTH })}
+                  </p>
                 )}
-                
+
                 {isRecording && (
                   <div className="recording-indicator">
                     <span className="recording-dot" />
-                    Listening... Speak your ontology description
+                    {t('nlBuilder.listening')}
                   </div>
                 )}
                 
@@ -535,7 +546,7 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
                 )}
 
                 <div className="example-prompts">
-                  <span style={{ color: 'var(--text-tertiary)', fontSize: '12px' }}>Try an example:</span>
+                  <span style={{ color: 'var(--text-tertiary)', fontSize: '12px' }}>{t('nlBuilder.tryExample')}</span>
                   <div className="example-chips">
                     {examplePrompts.map((prompt, i) => (
                       <button
@@ -555,7 +566,7 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
                   disabled={!description.trim() || description.length > MAX_DESCRIPTION_LENGTH || !connector || !consent}
                 >
                   <Sparkles size={16} />
-                  Generate Ontology
+                  {t('nlBuilder.generate')}
                   <Send size={16} />
                 </button>
               </div>
@@ -564,15 +575,15 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
             {step === 'loading' && (
               <div className="nl-builder-content nl-loading">
                 <Loader2 size={48} className="spin" style={{ color: 'var(--accent)' }} />
-                <p>Analyzing your description...</p>
+                <p>{t('nlBuilder.analyzing')}</p>
                 <p style={{ color: 'var(--text-tertiary)', fontSize: '14px' }}>
-                  Extracting entities, relationships, and properties
+                  {t('nlBuilder.extracting')}
                 </p>
                 <button className="btn-secondary" onClick={() => {
                   cancelRequest();
                   setConsent(false);
                   setStep('input');
-                }}>← Back</button>
+                }}>← {t('nlBuilder.backToInput')}</button>
               </div>
             )}
 
@@ -585,7 +596,7 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
                     onClick={() => setEditMode(!editMode)}
                   >
                     <Edit3 size={14} />
-                    {editMode ? 'Preview' : 'Edit JSON'}
+                    {editMode ? t('nlBuilder.preview') : t('nlBuilder.editJson')}
                   </button>
                 </div>
 
@@ -599,20 +610,20 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
                 ) : (
                   <div className="preview-summary">
                     <div className="preview-section">
-                      <h4>Entities ({generatedOntology.entityTypes.length})</h4>
+                      <h4>{t('nlBuilder.entities', { count: generatedOntology.entityTypes.length })}</h4>
                       <div className="preview-items">
                         {generatedOntology.entityTypes.map((entity) => (
                           <div key={entity.id} className="preview-item entity">
                             <span className="entity-icon">{entity.icon}</span>
                             <span className="entity-name">{entity.name}</span>
-                            <span className="entity-props">{entity.properties.length} props</span>
+                            <span className="entity-props">{t('nlBuilder.propCount', { count: entity.properties.length })}</span>
                           </div>
                         ))}
                       </div>
                     </div>
 
                     <div className="preview-section">
-                      <h4>Relationships ({generatedOntology.relationships.length})</h4>
+                      <h4>{t('nlBuilder.relationships', { count: generatedOntology.relationships.length })}</h4>
                       <div className="preview-items">
                         {generatedOntology.relationships.map((rel) => (
                           <div key={rel.id} className="preview-item relationship">
@@ -635,11 +646,11 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
 
                 <div className="preview-actions">
                   <button className="btn-secondary" onClick={() => setStep('input')}>
-                    ← Back
+                    ← {t('nlBuilder.backToInput')}
                   </button>
                   <button className="btn-primary" onClick={handleApply}>
                     <Check size={16} />
-                    Apply Ontology
+                    {t('nlBuilder.apply')}
                   </button>
                 </div>
               </div>
@@ -648,12 +659,12 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
         {step === 'error' && (
           <div className="nl-builder-content nl-error">
             <AlertCircle size={48} style={{ color: '#FF6B6B' }} />
-            <p style={{ color: '#FF6B6B' }}>Generation Failed</p>
+            <p style={{ color: '#FF6B6B' }}>{t('nlBuilder.generationFailed')}</p>
             <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-              {error || 'An unknown error occurred'}
+              {error || t('nlBuilder.unknownError')}
             </p>
             <button className="btn-secondary" onClick={connector ? () => setStep('input') : reloadConnector}>
-              {connector ? 'Try Again' : 'Reload connector'}
+              {connector ? t('nlBuilder.tryAgain') : t('nlBuilder.reloadConnector')}
             </button>
           </div>
         )}

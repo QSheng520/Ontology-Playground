@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { EntityType } from '../data/ontology';
+import { useTranslation } from '../i18n/useTranslation';
 
 const STORAGE_KEY = 'ontology-legend-collapsed';
 
@@ -41,6 +42,7 @@ export function GraphLegend({
   entityTypes,
   hiddenCount = 0,
 }: GraphLegendProps) {
+  const { t, language } = useTranslation();
   const entityTypeCount = entityTypes.length + hiddenCount;
   const [collapsed, setCollapsed] = useState(() => defaultCollapsed(entityTypeCount));
 
@@ -70,10 +72,10 @@ export function GraphLegend({
         aria-controls="graph-legend-body"
         // Keeps the visible "Entity Types" label inside the accessible name
         // (WCAG 2.5.3) while still saying what the button does.
-        aria-label={collapsed ? 'Show Entity Types legend' : 'Hide Entity Types legend'}
-        title={collapsed ? 'Show Entity Types legend' : 'Hide Entity Types legend'}
+        aria-label={t(collapsed ? 'legend.show' : 'legend.hide')}
+        title={t(collapsed ? 'legend.show' : 'legend.hide')}
       >
-        <span className="legend-title">Entity Types</span>
+        <span className="legend-title">{t('legend.entityTypes')}</span>
         <span className="legend-count">{entityTypeCount}</span>
         {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
       </button>
@@ -88,7 +90,11 @@ export function GraphLegend({
           ))}
           {hiddenCount > 0 && (
             <div className="legend-item legend-more">
-              + {hiddenCount.toLocaleString()} more visible in the graph
+              {t('legend.more', {
+                count: hiddenCount.toLocaleString(
+                  language === 'zh' ? 'zh-CN' : 'en',
+                ),
+              })}
             </div>
           )}
         </div>

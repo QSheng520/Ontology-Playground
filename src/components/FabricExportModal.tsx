@@ -10,6 +10,7 @@ import {
   type FabricOntologyResponse,
 } from '../lib/fabric';
 import { SourceFidelityNote } from './SourceFidelityNote';
+import { useTranslation } from '../i18n/useTranslation';
 
 interface FabricExportModalProps {
   onClose: () => void;
@@ -17,11 +18,10 @@ interface FabricExportModalProps {
 
 type Step = 'credentials' | 'workspace' | 'pushing' | 'done' | 'error';
 
-const FABRIC_FIDELITY_ERROR =
-  'Fabric currently accepts only the visual projection, so pushing this source-backed document would omit preserved RDF statements. Download the complete RDF instead.';
-
 export function FabricExportModal({ onClose }: FabricExportModalProps) {
+  const { t } = useTranslation();
   const { currentOntology, rdfDocument } = useAppStore();
+  const fabricFidelityError = t('importExport.fabricOmit');
 
   const [step, setStep] = useState<Step>('credentials');
   const [token, setToken] = useState('');
@@ -35,18 +35,18 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
 
   const handleLoadWorkspace = useCallback(async () => {
     if (useAppStore.getState().rdfDocument) {
-      setError(FABRIC_FIDELITY_ERROR);
+      setError(fabricFidelityError);
       return;
     }
     if (!token.trim() || !workspaceId.trim()) {
-      setError('Both token and workspace ID are required.');
+      setError(t('fabric.tokenWorkspaceRequired'));
       return;
     }
 
     // Basic UUID format validation
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuidRegex.test(workspaceId.trim())) {
-      setError('Workspace ID must be a valid UUID (e.g., cfafbeb1-8037-4d0c-896e-a46fb27ff229).');
+      setError(t('fabric.invalidUuid'));
       return;
     }
 
@@ -59,18 +59,18 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
       setStep('workspace');
     } catch (err) {
       if (err instanceof FabricApiError) {
-        setError(`API error (${err.status}): ${err.message}`);
+        setError(t('fabric.apiError', { status: err.status, message: err.message }));
       } else {
-        setError(err instanceof Error ? err.message : 'Failed to connect to workspace');
+        setError(err instanceof Error ? err.message : t('fabric.connectFailed'));
       }
     } finally {
       setLoading(false);
     }
-  }, [token, workspaceId]);
+  }, [token, workspaceId, t, fabricFidelityError]);
 
   const handlePush = useCallback(async () => {
     if (useAppStore.getState().rdfDocument) {
-      setError(FABRIC_FIDELITY_ERROR);
+      setError(fabricFidelityError);
       setStep('error');
       return;
     }
@@ -98,13 +98,13 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
       setStep('done');
     } catch (err) {
       if (err instanceof FabricApiError) {
-        setError(`API error (${err.status}): ${err.message}`);
+        setError(t('fabric.apiError', { status: err.status, message: err.message }));
       } else {
-        setError(err instanceof Error ? err.message : 'Push failed');
+        setError(err instanceof Error ? err.message : t('fabric.pushFailed'));
       }
       setStep('error');
     }
-  }, [mode, workspaceId, token, currentOntology, selectedOntologyId, existingOntologies]);
+  }, [mode, workspaceId, token, currentOntology, selectedOntologyId, existingOntologies, t, fabricFidelityError]);
 
   return (
     <motion.div
@@ -134,9 +134,9 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
               <Cloud size={20} color="var(--ms-blue)" />
             </div>
             <div>
-              <h2 style={{ fontSize: 20, fontWeight: 600 }}>Push to Microsoft Fabric</h2>
+              <h2 style={{ fontSize: 20, fontWeight: 600 }}>{t('fabric.title')}</h2>
               <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                Create or update an ontology in your Fabric workspace
+                {t('fabric.subtitle')}
               </p>
             </div>
           </div>
@@ -153,13 +153,16 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
         }}>
           <strong>{currentOntology.name}</strong>
           <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>
-            {currentOntology.entityTypes.length} entity types, {currentOntology.relationships.length} relationships
+            {t('importExport.counts', {
+              entities: currentOntology.entityTypes.length,
+              relationships: currentOntology.relationships.length,
+            })}
           </span>
         </div>
 
         {rdfDocument && (
           <SourceFidelityNote>
-            {FABRIC_FIDELITY_ERROR}
+            {fabricFidelityError}
           </SourceFidelityNote>
         )}
 
@@ -183,7 +186,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
           <div>
             <div style={{ marginBottom: 16 }}>
               <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                Workspace ID
+                {t('fabric.workspaceId')}
               </label>
               <input
                 type="text"
@@ -203,20 +206,20 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
                 }}
               />
               <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 4 }}>
-                Find this in Fabric portal → Workspace settings → Overview
+                {t('fabric.workspaceHint')}
               </p>
             </div>
 
             <div style={{ marginBottom: 20 }}>
               <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                Access Token
+                {t('fabric.accessToken')}
               </label>
               <input
                 type="password"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 disabled={Boolean(rdfDocument)}
-                placeholder="Paste your bearer token here"
+                placeholder={t('fabric.tokenPlaceholder')}
                 spellCheck={false}
                 style={{
                   width: '100%', padding: '8px 12px',
@@ -229,8 +232,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
                 }}
               />
               <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 4 }}>
-                Bearer token with <code>Item.ReadWrite.All</code> scope.
-                Get one from the Fabric REST API &quot;Try It&quot; page or via MSAL.
+                {t('fabric.tokenHint.a')}<code>Item.ReadWrite.All</code>{t('fabric.tokenHint.b')}
               </p>
             </div>
 
@@ -240,7 +242,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
               disabled={loading || Boolean(rdfDocument)}
               style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
             >
-              {loading ? <><Loader2 size={14} className="spin" /> Connecting...</> : 'Connect to Workspace'}
+              {loading ? <><Loader2 size={14} className="spin" /> {t('fabric.connecting')}</> : t('fabric.connect')}
             </button>
           </div>
         )}
@@ -250,7 +252,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
           <div>
             <div style={{ marginBottom: 16 }}>
               <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
-                Action
+                {t('fabric.action')}
               </label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
@@ -264,7 +266,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
                     cursor: 'pointer', fontSize: 13, fontWeight: 600,
                   }}
                 >
-                  Create New
+                  {t('fabric.createNew')}
                 </button>
                 <button
                   onClick={() => setMode('update')}
@@ -279,7 +281,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
                     fontSize: 13, fontWeight: 600,
                   }}
                 >
-                  Update Existing ({existingOntologies.length})
+                  {t('fabric.updateExisting', { count: existingOntologies.length })}
                 </button>
               </div>
             </div>
@@ -287,7 +289,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
             {mode === 'update' && existingOntologies.length > 0 && (
               <div style={{ marginBottom: 16 }}>
                 <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                  Select Ontology
+                  {t('fabric.selectOntology')}
                 </label>
                 <select
                   value={selectedOntologyId}
@@ -301,7 +303,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
                     fontSize: 13,
                   }}
                 >
-                  <option value="">— Select —</option>
+                  <option value="">{t('fabric.selectPlaceholder')}</option>
                   {existingOntologies.map(o => (
                     <option key={o.id} value={o.id}>
                       {o.displayName} ({o.id.slice(0, 8)}…)
@@ -317,7 +319,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
                 onClick={() => { setStep('credentials'); setError(''); }}
                 style={{ flex: 1 }}
               >
-                Back
+                {t('common.back')}
               </button>
               <button
                 className="btn btn-primary"
@@ -328,7 +330,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
                 }
                 style={{ flex: 2 }}
               >
-                {mode === 'create' ? 'Create & Push' : 'Update Definition'}
+                {t(mode === 'create' ? 'fabric.createPush' : 'fabric.updateDefinition')}
               </button>
             </div>
           </div>
@@ -339,10 +341,10 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
           <div style={{ textAlign: 'center', padding: '32px 0' }}>
             <Loader2 size={32} color="var(--ms-blue)" style={{ animation: 'spin 1s linear infinite' }} />
             <p style={{ marginTop: 16, fontSize: 14, color: 'var(--text-secondary)' }}>
-              {mode === 'create' ? 'Creating ontology in Fabric...' : 'Updating ontology definition...'}
+              {t(mode === 'create' ? 'fabric.creating' : 'fabric.updating')}
             </p>
             <p style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 4 }}>
-              This may take a moment while Fabric provisions the resource.
+              {t('fabric.provisioning')}
             </p>
 
             <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
@@ -354,7 +356,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
           <div style={{ textAlign: 'center', padding: '24px 0' }}>
             <CheckCircle size={40} color="var(--ms-green)" />
             <p style={{ marginTop: 12, fontSize: 16, fontWeight: 600 }}>
-              {mode === 'create' ? 'Ontology Created!' : 'Definition Updated!'}
+              {t(mode === 'create' ? 'fabric.created' : 'fabric.updated')}
             </p>
             {result && (
               <div style={{
@@ -363,9 +365,9 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
                 borderRadius: 'var(--radius-md)',
                 fontSize: 13, textAlign: 'left',
               }}>
-                <div><strong>Name:</strong> {result.displayName}</div>
-                <div><strong>ID:</strong> <code style={{ fontSize: 11 }}>{result.id}</code></div>
-                <div><strong>Workspace:</strong> <code style={{ fontSize: 11 }}>{result.workspaceId}</code></div>
+                <div><strong>{t('fabric.nameLabel')}</strong> {result.displayName}</div>
+                <div><strong>{t('fabric.idLabel')}</strong> <code style={{ fontSize: 11 }}>{result.id}</code></div>
+                <div><strong>{t('fabric.workspaceLabel')}</strong> <code style={{ fontSize: 11 }}>{result.workspaceId}</code></div>
               </div>
             )}
             <button
@@ -373,7 +375,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
               onClick={onClose}
               style={{ marginTop: 20 }}
             >
-              Done
+              {t('common.done')}
             </button>
           </div>
         )}
@@ -383,7 +385,7 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
           <div style={{ textAlign: 'center', padding: '24px 0' }}>
             <AlertCircle size={40} color="#D13438" />
             <p style={{ marginTop: 12, fontSize: 14, color: '#D13438' }}>
-              Push failed. Check the error above and try again.
+              {t('fabric.pushFailedAction')}
             </p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 20 }}>
               <button
@@ -392,10 +394,10 @@ export function FabricExportModal({ onClose }: FabricExportModalProps) {
                 style={{ display: 'flex', alignItems: 'center', gap: 6 }}
               >
                 <RefreshCw size={14} />
-                Start Over
+                {t('fabric.startOver')}
               </button>
               <button className="btn btn-primary" onClick={onClose}>
-                Close
+                {t('common.close')}
               </button>
             </div>
           </div>

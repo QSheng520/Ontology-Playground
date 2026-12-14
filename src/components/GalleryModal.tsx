@@ -28,6 +28,8 @@ import type {
   LoadedCatalogueSource,
 } from '../types/catalogue';
 import { CATEGORY_COLORS, CATEGORY_LABELS } from '../types/catalogue';
+import { useTranslation } from '../i18n/useTranslation';
+import type { TranslationKey } from '../i18n/types';
 
 interface GalleryModalProps {
   onClose: () => void;
@@ -40,7 +42,13 @@ type RdfView = {
 };
 
 export function GalleryModal({ onClose }: GalleryModalProps) {
+  const { t } = useTranslation();
   const { currentOntology, loadOntology } = useAppStore();
+
+  const categoryLabel = useCallback((category: string) => {
+    if (!CATEGORY_LABELS[category]) return category;
+    return t(`catalogue.category.${category}` as TranslationKey);
+  }, [t]);
 
   const [catalogue, setCatalogue] = useState<CatalogueEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -186,7 +194,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
           ...current,
           [entry.id]: loadError instanceof Error
             ? loadError.message
-            : 'Failed to load ontology payload',
+            : t('gallery.loadPayloadFailed'),
         }));
       }
       return null;
@@ -199,7 +207,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
         });
       }
     }
-  }, [loadedEntries]);
+  }, [loadedEntries, t]);
 
   const handleLoadOntology = async (entry: CatalogueEntry) => {
     const actionId = ++latestActionRef.current;
@@ -274,7 +282,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
           ...current,
           [entry.id]: sourceError instanceof Error
             ? sourceError.message
-            : 'Failed to load original RDF source',
+            : t('gallery.loadSourceFailed'),
         }));
       }
     } finally {
@@ -353,7 +361,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
           ...current,
           [entry.id]: sourceError instanceof Error
             ? sourceError.message
-            : 'Failed to load complete RDF source',
+            : t('gallery.loadFullSourceFailed'),
         }));
       }
     } finally {
@@ -400,12 +408,12 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <div>
-            <h2 style={{ fontSize: 24, fontWeight: 600 }}>Ontology Gallery</h2>
+            <h2 style={{ fontSize: 24, fontWeight: 600 }}>{t('gallery.title')}</h2>
             <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 4 }}>
-              Browse and load ontologies from the catalogue
+              {t('gallery.subtitle')}
             </p>
           </div>
-          <button className="icon-btn" onClick={handleClose}>
+          <button className="icon-btn" onClick={handleClose} aria-label={t('common.close')}>
             <X size={20} />
           </button>
         </div>
@@ -416,7 +424,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
             <Search size={16} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)' }} />
             <input
               type="text"
-              placeholder="Search by name, tag, author, license…"
+              placeholder={t('gallery.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
@@ -450,10 +458,10 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
               fontSize: 13,
             }}
           >
-            <option value="all">All sources</option>
-            <option value="official">Official</option>
-            <option value="external">External</option>
-            <option value="community">Community</option>
+            <option value="all">{t('gallery.allSources')}</option>
+            <option value="official">{t('gallery.official')}</option>
+            <option value="external">{t('gallery.external')}</option>
+            <option value="community">{t('gallery.community')}</option>
           </select>
           <select
             value={categoryFilter}
@@ -475,10 +483,10 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
               fontSize: 13,
             }}
           >
-            <option value="all">All categories</option>
+            <option value="all">{t('gallery.allCategories')}</option>
             {categories.map((cat) => (
               <option key={cat} value={cat}>
-                {CATEGORY_LABELS[cat] ?? cat}
+                {categoryLabel(cat)}
               </option>
             ))}
           </select>
@@ -487,7 +495,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
         {/* Loading / Error / Empty */}
         {loading && (
           <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-secondary)' }}>
-            Loading catalogue…
+            {t('gallery.loading')}
           </div>
         )}
         {error && (
@@ -497,14 +505,18 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
         )}
         {!loading && !error && filtered.length === 0 && (
           <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-secondary)' }}>
-            No ontologies match your filters.
+            {t('gallery.empty')}
           </div>
         )}
 
         {/* Result count */}
         {!loading && !error && filtered.length > 0 && (
           <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 8 }}>
-            Showing {Math.min(visibleCount, filtered.length)} of {filtered.length} ontolog{filtered.length === 1 ? 'y' : 'ies'}
+            {t('gallery.showing', {
+              visible: Math.min(visibleCount, filtered.length),
+              total: filtered.length,
+              noun: t(filtered.length === 1 ? 'gallery.ontologyOne' : 'gallery.ontologyOther'),
+            })}
           </div>
         )}
 
@@ -586,7 +598,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                               letterSpacing: '0.5px',
                             }}
                           >
-                            {CATEGORY_LABELS[entry.category] ?? entry.category}
+                            {categoryLabel(entry.category)}
                           </span>
                           {entry.source === 'community' && (
                             <span
@@ -599,7 +611,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                                 fontWeight: 500,
                               }}
                             >
-                              Community
+                              {t('gallery.community')}
                             </span>
                           )}
                           {entry.source === 'external' && (
@@ -613,7 +625,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                                 fontWeight: 500,
                               }}
                             >
-                              External
+                              {t('gallery.external')}
                             </span>
                           )}
                         </div>
@@ -630,7 +642,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                           fontWeight: 600,
                         }}
                       >
-                        Active
+                        {t('gallery.active')}
                       </div>
                     )}
                   </div>
@@ -704,9 +716,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
 
                   {entry.source === 'external' && (
                     <SourceFidelityNote className="catalogue-source-fidelity-note">
-                      <strong>About this view:</strong> The graph is a visual
-                      projection. Designer preserves the complete verified RDF
-                      source and limits edits to statements it can map exactly.
+                      <strong>{t('gallery.aboutView')}</strong> {t('gallery.aboutViewBody')}
                     </SourceFidelityNote>
                   )}
 
@@ -724,13 +734,13 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Layers size={14} color="var(--text-tertiary)" />
                         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                          {entry.entityCount} entities
+                          {t('gallery.entities', { count: entry.entityCount })}
                         </span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <ArrowRight size={14} color="var(--text-tertiary)" />
                         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                          {entry.relationshipCount} relationships
+                          {t('gallery.relationships', { count: entry.relationshipCount })}
                         </span>
                       </div>
                     </div>
@@ -740,8 +750,8 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                         <button
                           className="btn btn-secondary"
                           style={{ padding: '5px 8px', fontSize: 11 }}
-                          title="View the hash-verified original RDF source"
-                          aria-label={`View original RDF source for ${entry.name}`}
+                          title={t('gallery.viewOriginalTooltip')}
+                          aria-label={t('gallery.viewOriginalAria', { name: entry.name })}
                           disabled={isLoadingSource}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -749,7 +759,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                           }}
                         >
                           <FileCheck2 size={13} />
-                          {isLoadingSource ? 'Loading…' : 'Complete RDF'}
+                          {isLoadingSource ? t('common.loading') : t('gallery.completeRdf')}
                         </button>
                       )}
                       {!hasCatalogueSourceArtifact(entry) && (
@@ -757,9 +767,9 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                           className="btn btn-secondary"
                           style={{ padding: '5px 8px', fontSize: 11 }}
                           title={isLoadingEntry
-                            ? 'Loading ontology payload'
-                            : 'View Playground-generated RDF'}
-                          aria-label={`View generated RDF for ${entry.name}`}
+                            ? t('gallery.loadingPayload')
+                            : t('gallery.viewGeneratedTooltip')}
+                          aria-label={t('gallery.viewGeneratedAria', { name: entry.name })}
                           disabled={isLoadingEntry}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -767,13 +777,14 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                           }}
                         >
                           <Code size={13} />
-                          Generated
+                          {t('gallery.generated')}
                         </button>
                       )}
                       <button
                         className="btn btn-secondary"
                         style={{ padding: '5px 8px', fontSize: 11 }}
-                        title={copiedEmbedId === entry.id ? 'Copied!' : 'Copy embed code'}
+                        title={copiedEmbedId === entry.id ? t('common.copied') : t('gallery.copyEmbed')}
+                        aria-label={copiedEmbedId === entry.id ? t('common.copied') : t('gallery.copyEmbed')}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleCopyEmbed(entry);
@@ -784,7 +795,8 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                       <button
                         className="btn btn-secondary"
                         style={{ padding: '5px 8px', fontSize: 11 }}
-                        title={designerScaleError ?? 'Edit in Designer'}
+                        title={designerScaleError ?? t('gallery.editInDesigner')}
+                        aria-label={designerScaleError ?? t('gallery.editInDesigner')}
                         disabled={isLoadingEntry || Boolean(designerScaleError)}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -803,7 +815,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                           }}
                           disabled={isLoadingEntry}
                         >
-                          {isLoadingEntry ? 'Loading…' : 'Load'}
+                          {isLoadingEntry ? t('common.loading') : t('gallery.load')}
                         </button>
                       )}
                     </div>
@@ -853,7 +865,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                 style={{ padding: '8px 24px', fontSize: 13 }}
                 onClick={handleShowMore}
               >
-                Show more ({filtered.length - visibleCount} remaining)
+                {t('gallery.showMore', { count: filtered.length - visibleCount })}
               </button>
             </div>
           )}
@@ -871,7 +883,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
           }}
         >
           <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-            Want to contribute? See{' '}
+            {t('gallery.contribute.a')}
             <a
               href="https://github.com/microsoft/Ontology-Playground/blob/main/CONTRIBUTING.md"
               target="_blank"
@@ -884,7 +896,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
             >
               <strong>CONTRIBUTING.md</strong>
             </a>
-            {' '}— add your ontology as an RDF file and{' '}
+            {t('gallery.contribute.b')}
             <a
               href="https://github.com/microsoft/Ontology-Playground/fork"
               target="_blank"
@@ -895,15 +907,15 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
                 cursor: 'pointer',
               }}
             >
-              open a PR
+              {t('gallery.contribute.openPr')}
             </a>
-            .
+            {t('gallery.contribute.c')}
           </p>
         </div>
 
         <div style={{ marginTop: 20, textAlign: 'center' }}>
           <button className="btn btn-primary" onClick={handleClose}>
-            Done
+            {t('common.done')}
           </button>
         </div>
       </motion.div>
@@ -912,6 +924,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
 }
 
 function CatalogueAttribution({ entry }: { entry: CatalogueEntry }) {
+  const { t } = useTranslation();
   if (!entry.license && !entry.sourceUrl && !entry.version) return null;
 
   return (
@@ -929,16 +942,16 @@ function CatalogueAttribution({ entry }: { entry: CatalogueEntry }) {
       {entry.license && (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
           <Scale size={12} aria-hidden="true" />
-          License: {entry.license}
+          {t('gallery.license')} {entry.license}
         </span>
       )}
-      {entry.version && <span>Version: {entry.version}</span>}
+      {entry.version && <span>{t('gallery.version')} {entry.version}</span>}
       {entry.sourceUrl && (
         <a
           href={entry.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`View upstream source for ${entry.name}`}
+          aria-label={t('gallery.upstreamAria', { name: entry.name })}
           onClick={(event) => event.stopPropagation()}
           style={{
             display: 'inline-flex',
@@ -948,7 +961,7 @@ function CatalogueAttribution({ entry }: { entry: CatalogueEntry }) {
             textDecoration: 'underline',
           }}
         >
-          Upstream source
+          {t('gallery.upstream')}
           <ExternalLink size={11} aria-hidden="true" />
         </a>
       )}
@@ -967,6 +980,7 @@ function GalleryRdfSource({
   bindings: Parameters<typeof serializeToRDF>[1];
   isSubset: boolean;
 }) {
+  const { t } = useTranslation();
   const darkMode = useAppStore((s) => s.darkMode);
   const hlTheme = darkMode ? RDF_HIGHLIGHT_DARK : RDF_HIGHLIGHT_LIGHT;
   const rdf = useMemo(() => serializeToRDF(ontology, bindings), [ontology, bindings]);
@@ -976,13 +990,13 @@ function GalleryRdfSource({
     <div style={{ marginTop: 12 }}>
       <strong style={{ display: 'block', fontSize: 12 }}>
         {isSubset
-          ? 'Playground-generated RDF subset'
-          : 'Playground-generated RDF'}
+          ? t('gallery.rdf.subsetTitle')
+          : t('gallery.rdf.title')}
       </strong>
       <p style={{ margin: '4px 0 8px', fontSize: 11, color: 'var(--text-secondary)' }}>
         {isSubset
-          ? 'Generated from the visual model, not the complete upstream ontology. It includes mapped classes, object properties, subclass edges, and ontology metadata. Source-only RDF remains in the reviewed source; imports are recorded but never fetched.'
-          : 'Generated from the Playground visual model and data bindings.'}
+          ? t('gallery.rdf.subsetBody')
+          : t('gallery.rdf.body')}
       </p>
       <RdfCodeBlock>{highlighted}</RdfCodeBlock>
     </div>
@@ -998,6 +1012,7 @@ function GalleryOriginalSource({
   entry: CatalogueEntry;
   source: LoadedCatalogueSource;
 }) {
+  const { t, language } = useTranslation();
   const preview = source.text.slice(0, ORIGINAL_SOURCE_PREVIEW_CHARACTERS);
   const previewIsTruncated = preview.length < source.text.length;
 
@@ -1018,7 +1033,7 @@ function GalleryOriginalSource({
   return (
     <div style={{ marginTop: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <strong style={{ fontSize: 12 }}>Original reviewed RDF source</strong>
+        <strong style={{ fontSize: 12 }}>{t('gallery.original.title')}</strong>
         <button
           className="btn btn-secondary"
           style={{ padding: '4px 8px', fontSize: 11 }}
@@ -1026,18 +1041,17 @@ function GalleryOriginalSource({
           onClick={handleDownload}
         >
           <Download size={12} />
-          Download verified source
+          {t('gallery.original.download')}
         </button>
       </div>
       <p style={{ margin: '4px 0', fontSize: 11, color: 'var(--text-secondary)' }}>
-        Exact catalogue bytes; SHA-256 and byte length were verified before
-        display. SHACL rules and unsupported triples remain inert source data:
-        they are not executed, and imports are not dereferenced.
+        {t('gallery.original.body')}
       </p>
       {previewIsTruncated && (
         <p style={{ margin: '4px 0', fontSize: 11, color: 'var(--text-secondary)' }}>
-          Preview limited to the first {ORIGINAL_SOURCE_PREVIEW_CHARACTERS.toLocaleString()} characters.
-          Download the verified artifact for the complete source.
+          {t('gallery.original.truncated', {
+            count: ORIGINAL_SOURCE_PREVIEW_CHARACTERS.toLocaleString(language === 'zh' ? 'zh-CN' : 'en'),
+          })}
         </p>
       )}
       <code style={{ display: 'block', marginBottom: 8, fontSize: 10, color: 'var(--text-tertiary)' }}>

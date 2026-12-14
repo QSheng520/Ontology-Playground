@@ -7,6 +7,8 @@ import { isValidCatalogueId } from '../lib/catalogueId';
 import type { Route } from '../lib/router';
 import type { LearnManifest, LearnCourse, LearnArticle } from '../types/learn';
 import { loadCatalogueEntry } from '../lib/catalogue';
+import { useTranslation } from '../i18n';
+import type { TranslateFn } from '../i18n/types';
 import type { Core as CytoscapeCore, StylesheetCSS, LayoutOptions } from 'cytoscape';
 
 interface LearnPageProps {
@@ -14,6 +16,7 @@ interface LearnPageProps {
 }
 
 export function LearnPage({ route }: LearnPageProps) {
+  const { t } = useTranslation();
   const { darkMode, toggleDarkMode, theme } = useAppStore();
   const [manifest, setManifest] = useState<LearnManifest | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +40,7 @@ export function LearnPage({ route }: LearnPageProps) {
   if (error) {
     return (
       <div className={`learn-page ${themeClass(theme)}`}>
-        <div className="learn-error">Failed to load learning content: {error}</div>
+        <div className="learn-error">{t('learn.loadFailed', { error })}</div>
       </div>
     );
   }
@@ -45,7 +48,7 @@ export function LearnPage({ route }: LearnPageProps) {
   if (!manifest) {
     return (
       <div className={`learn-page ${themeClass(theme)}`}>
-        <div className="learn-loading">Loading…</div>
+        <div className="learn-loading">{t('common.loading')}</div>
       </div>
     );
   }
@@ -65,10 +68,10 @@ export function LearnPage({ route }: LearnPageProps) {
     backLabel = course.title;
     backAction = () => navigate({ page: 'learn', courseSlug: course.slug });
   } else if (course) {
-    backLabel = 'All courses';
+    backLabel = t('learn.allCourses');
     backAction = () => navigate({ page: 'learn' });
   } else {
-    backLabel = 'Playground';
+    backLabel = t('learn.playground');
     backAction = () => navigate({ page: 'home' });
   }
 
@@ -78,16 +81,16 @@ export function LearnPage({ route }: LearnPageProps) {
         <button
           className="learn-back-btn"
           onClick={backAction}
-          title={`Back to ${backLabel}`}
+          title={t('learn.backTo', { label: backLabel })}
         >
           <ArrowLeft size={20} />
           <span>{backLabel}</span>
         </button>
         <button className="learn-header-title" onClick={() => navigate({ page: 'learn' })}>
           <BookOpen size={20} />
-          <span>Ontology School</span>
+          <span>{t('learn.title')}</span>
         </button>
-        <button className="icon-btn" onClick={toggleDarkMode} title="Toggle Theme">
+        <button className="icon-btn" onClick={toggleDarkMode} title={t('learn.toggleTheme')} aria-label={t('learn.toggleTheme')}>
           {darkMode ? <Sun size={20} /> : <Moon size={20} />}
         </button>
       </header>
@@ -108,6 +111,7 @@ export function LearnPage({ route }: LearnPageProps) {
 // -------------------------------------------------------------------
 
 function CourseCatalogue({ courses }: { courses: LearnCourse[] }) {
+  const { t } = useTranslation();
   const orderedCourses = useMemo(() => {
     const pinnedSlug = 'ontology-fundamentals';
     return [...courses].sort((a, b) => {
@@ -120,10 +124,7 @@ function CourseCatalogue({ courses }: { courses: LearnCourse[] }) {
   return (
     <div className="learn-index">
       <div className="learn-index-hero">
-        <p>
-          Learning paths and hands-on labs to help you understand and build
-          ontologies for Microsoft Fabric IQ.
-        </p>
+        <p>{t('learn.hero')}</p>
       </div>
       <div className="learn-card-grid">
         {orderedCourses.map((c) => (
@@ -136,16 +137,18 @@ function CourseCatalogue({ courses }: { courses: LearnCourse[] }) {
               <span className="learn-card-icon">{c.icon}</span>
               <span className={`learn-card-badge learn-card-badge--${c.type}`}>
                 {c.type === 'lab' ? <FlaskConical size={12} /> : <GraduationCap size={12} />}
-                {c.type === 'lab' ? 'Lab' : 'Path'}
+                {c.type === 'lab' ? t('learn.lab') : t('learn.path')}
               </span>
             </div>
             <h2>{c.title}</h2>
             <p>{c.description}</p>
             <span className="learn-card-meta">
-              {c.articles.length} {c.type === 'lab' ? 'steps' : 'articles'}
+              {c.type === 'lab'
+                ? t(c.articles.length === 1 ? 'learn.stepCountOne' : 'learn.stepCountOther', { count: c.articles.length })
+                : t(c.articles.length === 1 ? 'learn.articleCountOne' : 'learn.articleCountOther', { count: c.articles.length })}
             </span>
             <span className="learn-card-cta">
-              {c.type === 'lab' ? 'Start lab' : 'Start learning'} <ChevronRight size={16} />
+              {c.type === 'lab' ? t('learn.startLab') : t('learn.startLearning')} <ChevronRight size={16} />
             </span>
           </button>
         ))}
@@ -156,6 +159,7 @@ function CourseCatalogue({ courses }: { courses: LearnCourse[] }) {
 }
 
 function CourseDetail({ course }: { course: LearnCourse }) {
+  const { t } = useTranslation();
   return (
     <div className="learn-index">
       <div className="learn-index-hero">
@@ -163,7 +167,7 @@ function CourseDetail({ course }: { course: LearnCourse }) {
           <span className="learn-course-icon">{course.icon}</span>
           <span className={`learn-card-badge learn-card-badge--${course.type}`}>
             {course.type === 'lab' ? <FlaskConical size={12} /> : <GraduationCap size={12} />}
-            {course.type === 'lab' ? 'Lab' : 'Learning Path'}
+            {course.type === 'lab' ? t('learn.lab') : t('learn.learningPath')}
           </span>
         </div>
         <h1>{course.title}</h1>
@@ -177,15 +181,19 @@ function CourseDetail({ course }: { course: LearnCourse }) {
             onClick={() => navigate({ page: 'learn', courseSlug: course.slug, articleSlug: a.slug })}
           >
             <span className="learn-card-order">
-              {course.type === 'lab' ? (a.order === 1 ? 'Overview' : `Step ${a.order - 1}`) : a.order}
+              {course.type === 'lab'
+                ? (a.order === 1
+                  ? t('learn.overview')
+                  : t('learn.stepNumber', { number: a.order - 1 }))
+                : a.order}
             </span>
             <h2>{a.title}</h2>
             {a.reviewStatus === 'under-human-review' && (
-              <span className="learn-card-review-badge">🔍 Under human review</span>
+              <span className="learn-card-review-badge">{t('learn.underReview')}</span>
             )}
             <p>{a.description}</p>
             <span className="learn-card-cta">
-              {course.type === 'lab' ? 'Open step' : 'Read article'} <ChevronRight size={16} />
+              {course.type === 'lab' ? t('learn.openStep') : t('learn.readArticle')} <ChevronRight size={16} />
             </span>
           </button>
         ))}
@@ -202,13 +210,14 @@ function replaceEmbedPlaceholder(
   element: Element,
   defaultHeight: string,
   embedDarkMode: boolean,
+  t: TranslateFn,
 ) {
   const id = element.getAttribute('id');
   const diffId = element.getAttribute('diff');
   if (!isValidCatalogueId(id) || (diffId && !isValidCatalogueId(diffId))) {
     const error = document.createElement('div');
     error.className = 'learn-embed-error';
-    error.textContent = 'Invalid ontology reference';
+    error.textContent = t('learn.invalidOntologyRef');
     element.replaceWith(error);
     return;
   }
@@ -231,6 +240,7 @@ function ArticleView({
   course: LearnCourse;
   darkMode: boolean;
 }) {
+  const { t } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
   // Auto-open presentation if URL has ?slide= param
   const [presenting, setPresenting] = useState(() => {
@@ -252,9 +262,9 @@ function ArticleView({
     if (!contentRef.current) return;
     const placeholders = contentRef.current.querySelectorAll('ontology-embed');
     for (const el of placeholders) {
-      replaceEmbedPlaceholder(el, '400px', darkMode);
+      replaceEmbedPlaceholder(el, '400px', darkMode, t);
     }
-  }, [article.slug, darkMode]);
+  }, [article.slug, darkMode, t]);
 
   // Hydrate embed slots with real ontology data
   useEffect(() => {
@@ -300,6 +310,7 @@ function ArticleView({
             slot,
             entry,
             darkMode,
+            t,
             newEntityIds,
             newRelIds,
             prevEntry,
@@ -311,13 +322,13 @@ function ArticleView({
               slot,
               loadError instanceof Error
                 ? loadError.message
-                : 'Failed to load catalogue ontology',
+                : t('learn.loadOntologyFailed'),
             );
           }
         });
     }
     return () => { cancelled = true; };
-  }, [article.slug, darkMode]);
+  }, [article.slug, darkMode, t]);
 
   return (
     <div className="learn-article">
@@ -325,10 +336,10 @@ function ArticleView({
         <button
           className="learn-present-btn"
           onClick={() => setPresenting(true)}
-          title="Present as slides"
+          title={t('learn.presentTooltip')}
         >
           <Play size={16} />
-          <span>Present</span>
+          <span>{t('learn.present')}</span>
         </button>
       </div>
       <ArticleContent article={article} contentRef={contentRef} />
@@ -355,7 +366,7 @@ function ArticleView({
           >
             <ArrowLeft size={16} />
             <div>
-              <span className="learn-nav-label">Previous</span>
+              <span className="learn-nav-label">{t('learn.previous')}</span>
               <span className="learn-nav-title">{prevArticle.title}</span>
             </div>
           </button>
@@ -368,7 +379,7 @@ function ArticleView({
             onClick={() => navigate({ page: 'learn', courseSlug: course.slug, articleSlug: nextArticle.slug })}
           >
             <div>
-              <span className="learn-nav-label">Next</span>
+              <span className="learn-nav-label">{t('learn.next')}</span>
               <span className="learn-nav-title">{nextArticle.title}</span>
             </div>
             <ChevronRight size={16} />
@@ -427,6 +438,7 @@ function renderInlineCode(text: string): { __html: string } {
 }
 
 export function QuizSlide({ quiz }: { quiz: QuizData }) {
+  const { t } = useTranslation();
   const [answered, setAnswered] = useState<number | null>(null);
   const chose = answered !== null;
   const isCorrect = chose && quiz.options[answered].correct;
@@ -463,8 +475,8 @@ export function QuizSlide({ quiz }: { quiz: QuizData }) {
       {chose && (
         <div className={`quiz-result ${isCorrect ? 'quiz-result--correct' : 'quiz-result--wrong'}`}>
           {isCorrect
-            ? <><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Correct!</>
-            : <><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Not quite</>}
+            ? <><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> {t('learn.correct')}</>
+            : <><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> {t('learn.notQuite')}</>}
         </div>
       )}
       {chose && quiz.explanation && (
@@ -598,6 +610,7 @@ function PresentationMode({
   prevArticle?: LearnArticle;
   courseSlug: string;
 }) {
+  const { t } = useTranslation();
   const slides = useMemo(() => splitIntoSlides(article.html, article.title), [article.html, article.title]);
   const total = slides.length;
 
@@ -656,7 +669,7 @@ function PresentationMode({
 
     const placeholders = slideRef.current.querySelectorAll('ontology-embed');
     for (const el of placeholders) {
-      replaceEmbedPlaceholder(el, '350px', presenterDark);
+      replaceEmbedPlaceholder(el, '350px', presenterDark, t);
     }
     // Hydrate
     const slots = slideRef.current.querySelectorAll<HTMLElement>('.learn-embed-slot');
@@ -698,6 +711,7 @@ function PresentationMode({
             slot,
             entry,
             presenterDark,
+            t,
             newEntityIds,
             newRelIds,
             prevEntry,
@@ -709,24 +723,25 @@ function PresentationMode({
               slot,
               loadError instanceof Error
                 ? loadError.message
-                : 'Failed to load catalogue ontology',
+                : t('learn.loadOntologyFailed'),
             );
           }
         });
     }
     return () => { cancelled = true; };
-  }, [slideIndex, presenterDark]);
+  }, [slideIndex, presenterDark, t]);
 
   return (
     <div className={`presentation-overlay ${presenterDark ? '' : 'light-theme'}`}>
       <div className="presentation-chrome">
-        <button className="presentation-close" onClick={onClose} title="Exit (Esc)">
+        <button className="presentation-close" onClick={onClose} title={t('learn.exitPresentation')} aria-label={t('learn.exitPresentation')}>
           <X size={20} />
         </button>
         <button
           className="presentation-theme-toggle"
           onClick={() => setPresenterDark((d) => !d)}
-          title="Toggle theme"
+          title={t('learn.togglePresentationTheme')}
+          aria-label={t('learn.togglePresentationTheme')}
         >
           {presenterDark ? <Sun size={18} /> : <Moon size={18} />}
         </button>
@@ -737,7 +752,9 @@ function PresentationMode({
           className="presentation-nav presentation-nav--prev"
           onClick={goPrev}
           disabled={slideIndex === 0 && !prevArticle}
-          aria-label={slideIndex === 0 && prevArticle ? `Previous: ${prevArticle.title}` : 'Previous slide'}
+          aria-label={slideIndex === 0 && prevArticle
+            ? t('learn.previousNamed', { title: prevArticle.title })
+            : t('learn.previousSlide')}
         >
           <ArrowLeft size={28} />
         </button>
@@ -761,7 +778,9 @@ function PresentationMode({
           className="presentation-nav presentation-nav--next"
           onClick={goNext}
           disabled={slideIndex === total - 1 && !nextArticle}
-          aria-label={slideIndex === total - 1 && nextArticle ? `Next: ${nextArticle.title}` : 'Next slide'}
+          aria-label={slideIndex === total - 1 && nextArticle
+            ? t('learn.nextNamed', { title: nextArticle.title })
+            : t('learn.nextSlide')}
         >
           <ChevronRight size={28} />
         </button>
@@ -777,10 +796,10 @@ function PresentationMode({
         <span className="presentation-counter">
           {slideIndex + 1} / {total}
           {slideIndex === total - 1 && nextArticle && (
-            <span className="presentation-next-hint"> — next: {nextArticle.title}</span>
+            <span className="presentation-next-hint">{t('learn.nextHint', { title: nextArticle.title })}</span>
           )}
           {slideIndex === 0 && prevArticle && (
-            <span className="presentation-next-hint"> — prev: {prevArticle.title}</span>
+            <span className="presentation-next-hint">{t('learn.prevHint', { title: prevArticle.title })}</span>
           )}
         </span>
       </div>
@@ -967,6 +986,7 @@ function renderEmbedSlot(
   slot: HTMLElement,
   entry: EmbedEntry,
   darkMode: boolean,
+  t: TranslateFn,
   newEntityIds?: Set<string>,
   newRelIds?: Set<string>,
   prevEntry?: EmbedEntry,
@@ -1001,7 +1021,7 @@ function renderEmbedSlot(
     dot.style.cssText = `width:8px;height:8px;border-radius:50%;background:${newHighlight};display:inline-block;flex-shrink:0`;
     legend.appendChild(dot);
     const count = (newEntityIds?.size ?? 0) + (newRelIds?.size ?? 0);
-    legend.appendChild(document.createTextNode(`${count} new`));
+    legend.appendChild(document.createTextNode(t('learn.newCount', { count })));
     titleBar.appendChild(legend);
   }
 
@@ -1040,8 +1060,8 @@ function renderEmbedSlot(
       return btn;
     };
 
-    beforeBtn = makeTgl('Before', 'before');
-    afterBtn = makeTgl('After', 'after');
+    beforeBtn = makeTgl(t('learn.before'), 'before');
+    afterBtn = makeTgl(t('learn.after'), 'after');
     toggleGroup.appendChild(beforeBtn);
     toggleGroup.appendChild(afterBtn);
     titleBar.appendChild(toggleGroup);
@@ -1049,7 +1069,7 @@ function renderEmbedSlot(
 
   // Maximize / fullscreen button
   const maximizeBtn = document.createElement('button');
-  maximizeBtn.title = 'Toggle fullscreen';
+  maximizeBtn.title = t('learn.toggleFullscreen');
   maximizeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
   maximizeBtn.style.cssText = `border:none;background:none;cursor:pointer;color:${darkMode ? '#B3B3B3' : '#666'};padding:2px;display:flex;align-items:center;flex-shrink:0`;
   let isFullscreen = false;

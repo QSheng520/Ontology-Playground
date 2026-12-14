@@ -17,6 +17,7 @@ import {
   isLargeOntologyGraph,
   ontologyGraphElementCount,
 } from '../../lib/ontologyScale';
+import { translate, useTranslation } from '../../i18n';
 
 cytoscape.use(fcose);
 
@@ -41,6 +42,7 @@ function normalizeLeadingXmlDeclarationEncoding(value: string): string {
 export function DesignerPreview({
   onOntologyReplaced,
 }: DesignerPreviewProps = {}) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'graph' | 'rdf'>('graph');
   const {
     ontology,
@@ -57,13 +59,13 @@ export function DesignerPreview({
           className={`designer-tab ${activeTab === 'graph' ? 'active' : ''}`}
           onClick={() => setActiveTab('graph')}
         >
-          Graph
+          {t('designer.preview.graph')}
         </button>
         <button
           className={`designer-tab ${activeTab === 'rdf' ? 'active' : ''}`}
           onClick={() => setActiveTab('rdf')}
         >
-          RDF
+          {t('designer.preview.rdf')}
         </button>
       </div>
 
@@ -233,6 +235,7 @@ export function RdfPreview({
   rdfDocument,
   onImported,
 }: RdfPreviewProps) {
+  const { t, language } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [importMode, setImportMode] = useState(false);
   const [importText, setImportText] = useState('');
@@ -272,7 +275,10 @@ export function RdfPreview({
       )
     ) {
       setImportError(
-        'The Designer draft changed after this RDF editor was opened. Close and reopen it before loading RDF.',
+        translate(
+          useAppStore.getState().language,
+          'designer.preview.draftChangedError',
+        ),
       );
     }
   }, [
@@ -296,7 +302,10 @@ export function RdfPreview({
         );
       } catch {
         setRdfOutput(
-          '<!-- Ontology is incomplete or invalid; fix errors to see RDF output -->',
+          translate(
+            useAppStore.getState().language,
+            'designer.preview.incompleteRdf',
+          ),
         );
       }
       setIsLoadingRdf(false);
@@ -316,7 +325,10 @@ export function RdfPreview({
           setPreviewPreparationError(
             error instanceof Error
               ? error.message
-              : 'Failed to prepare complete RDF',
+              : translate(
+                useAppStore.getState().language,
+                'designer.preview.prepareFailed',
+              ),
           );
         }
       })
@@ -352,7 +364,7 @@ export function RdfPreview({
     } catch (error) {
       if (requestId !== copyRequestId.current) return;
       setCopyError(
-        error instanceof Error ? error.message : 'Failed to copy RDF',
+        error instanceof Error ? error.message : t('designer.preview.copyFailed'),
       );
     }
   };
@@ -362,7 +374,7 @@ export function RdfPreview({
     const submittedTextRevision = importTextRevision.current;
     const trimmed = submittedText.trim();
     if (!trimmed) {
-      setImportError('Paste RDF/XML content first');
+      setImportError(t('designer.preview.pasteFirst'));
       return;
     }
     const requestId = ++importRequestId.current;
@@ -373,9 +385,7 @@ export function RdfPreview({
       || baseline.ontology !== startingDraft.ontology
       || baseline.rdfDocument !== startingDraft.rdfDocument
     ) {
-      setImportError(
-        'The Designer draft changed after this RDF editor was opened. Close and reopen it before loading RDF.',
-      );
+      setImportError(t('designer.preview.draftChangedError'));
       setIsImporting(false);
       return;
     }
@@ -400,9 +410,7 @@ export function RdfPreview({
       );
       if (requestId !== importRequestId.current) return;
       if (submittedTextRevision !== importTextRevision.current) {
-        setImportError(
-          'The RDF text changed while it was loading. Review the current text and load it again.',
-        );
+        setImportError(t('designer.preview.textChangedWhileLoading'));
         return;
       }
       const activeDraft = useDesignerStore.getState();
@@ -413,10 +421,11 @@ export function RdfPreview({
         return;
       }
       if (isLargeOntologyGraph(parsed.ontology)) {
-        setImportError(
-          `This ontology contains ${ontologyGraphElementCount(parsed.ontology).toLocaleString()} graph elements, ` +
-          'which is too large for safe all-at-once editing. Import it in the main viewer instead.'
-        );
+        setImportError(t('designer.preview.tooLarge', {
+          count: ontologyGraphElementCount(parsed.ontology).toLocaleString(
+            language === 'zh' ? 'zh-CN' : 'en',
+          ),
+        }));
         return;
       }
       loadDraft(parsed.ontology, parsed.document);
@@ -428,7 +437,7 @@ export function RdfPreview({
     } catch (err) {
       if (requestId === importRequestId.current) {
         setImportError(
-          err instanceof Error ? err.message : 'Failed to parse RDF',
+          err instanceof Error ? err.message : t('designer.preview.parseFailed'),
         );
       }
     } finally {
@@ -468,10 +477,10 @@ export function RdfPreview({
                 )
               }
             >
-              {isImporting ? 'Loading…' : 'Load into Designer'}
+              {isImporting ? t('common.loading') : t('designer.preview.loadIntoDesigner')}
             </button>
             <button className="designer-add-btn small secondary" onClick={handleCancel}>
-              Cancel
+              {t('common.cancel')}
             </button>
           </>
         ) : (
@@ -492,7 +501,7 @@ export function RdfPreview({
                 setCopyError(null);
               }}
             >
-              Edit RDF
+              {t('designer.preview.editRdf')}
             </button>
             <button
               className="designer-add-btn small"
@@ -503,7 +512,7 @@ export function RdfPreview({
                 || !rdfOutput
               }
             >
-              {copied ? 'Copied!' : 'Copy RDF'}
+              {copied ? t('common.copied') : t('designer.preview.copyRdf')}
             </button>
           </>
         )}
@@ -522,7 +531,7 @@ export function RdfPreview({
             setImportText(e.target.value);
             setImportError(null);
           }}
-          placeholder="Paste or edit RDF/XML content here…"
+          placeholder={t('designer.preview.placeholder')}
           disabled={isImporting}
           aria-busy={isImporting}
           autoFocus
@@ -530,7 +539,7 @@ export function RdfPreview({
         />
       ) : (
         <pre className="designer-rdf-source">
-          {isLoadingRdf ? 'Loading complete RDF…' : highlightedRdf}
+          {isLoadingRdf ? t('designer.preview.loadingComplete') : highlightedRdf}
         </pre>
       )}
     </div>
