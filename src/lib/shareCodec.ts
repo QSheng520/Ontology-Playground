@@ -119,22 +119,25 @@ export async function decodeSharePayload(
   }
 
   const json = new TextDecoder().decode(decompressed);
-  let payload: SharePayload;
+  let payload: unknown;
   try {
-    payload = JSON.parse(json) as SharePayload;
+    payload = JSON.parse(json);
   } catch {
     throw new Error(translate(language, 'share.invalidJson'));
   }
 
   // Basic shape validation
+  const share = payload as Partial<SharePayload> | null;
   if (
-    !payload.ontology ||
-    typeof payload.ontology !== 'object' ||
-    !Array.isArray(payload.ontology.entityTypes) ||
-    !Array.isArray(payload.ontology.relationships)
+    !share
+    || typeof share !== 'object'
+    || !share.ontology
+    || typeof share.ontology !== 'object'
+    || !Array.isArray(share.ontology.entityTypes)
+    || !Array.isArray(share.ontology.relationships)
   ) {
     throw new Error(translate(language, 'share.missingOntology'));
   }
 
-  return payload;
+  return share as SharePayload;
 }

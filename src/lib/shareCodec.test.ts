@@ -139,6 +139,16 @@ describe('shareCodec – security', () => {
     await expect(decodeSharePayload(encoded)).rejects.toThrow('Invalid share payload');
   });
 
+  it('rejects a null payload with a localized error', async () => {
+    const encoded = await compressPayload(null);
+    await expect(decodeSharePayload(encoded)).rejects.toThrow(
+      'Invalid share payload',
+    );
+    await expect(decodeSharePayload(encoded, 'zh')).rejects.toThrow(
+      '分享链接无效：缺少本体结构。',
+    );
+  });
+
   it('localizes decode failures when Chinese is requested', async () => {
     await expect(decodeSharePayload('%%%', 'zh')).rejects.toThrow(
       '分享链接无效：编码无法识别。',
