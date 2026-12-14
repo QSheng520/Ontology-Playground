@@ -560,6 +560,23 @@ social media) often land on mobile — if users can't interact, adoption stalls.
 
 ---
 
+## 11. Bilingual UI (English / 中文)
+
+- [x] Header EN/中文 switcher with instant, no-reload switching
+- [x] Persist the choice in `localStorage` and restore it on load
+- [x] Sync `<html lang>` (`en` / `zh-CN`) for assistive technology
+- [x] Translate all app chrome: header, panels, modals, designer, tour, and
+  Ontology School page chrome
+- [x] Keep catalogue content, article markdown, and ontology/RDF labels in their
+  source language
+- [x] Unit tests for lookup, interpolation, key parity, persistence, and
+  `<html lang>` sync
+- [ ] P2: localize catalogue metadata, learning content, and catalogue labels
+  at build time
+- [ ] P2: localize the embeddable widget
+
+---
+
 ## Low-priority / deferred
 
 - [ ] **"Use in Fabric IQ" export wizard** — A guided flow (validate →

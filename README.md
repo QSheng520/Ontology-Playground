@@ -24,6 +24,16 @@ Text and icons use theme-aware foreground colors, including yellow accents in
 the welcome, help, data-source, and quest panels. Automated contrast checks
 cover the supported theme palettes.
 
+### Bilingual UI (English / 中文)
+
+A language switcher in the header toggles the application chrome between
+English and Simplified Chinese instantly, without a reload. The choice persists
+in `localStorage` and updates `<html lang>` (`en` / `zh-CN`) so assistive
+technology announces the active language. Catalogue metadata, learning
+articles, and ontology data stay in their source language — user-authored and
+imported RDF labels are never translated. The standalone embed widget remains
+English.
+
 ### Interactive Graph Exploration
 
 Cytoscape.js-powered graph that renders any ontology as an interactive
