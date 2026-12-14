@@ -9,6 +9,8 @@ import { create } from 'zustand';
 import type { Ontology, EntityType, Property, Relationship, RelationshipAttribute } from '../data/ontology';
 import { validateOntology, type ValidationError } from '../lib/ontologyValidation';
 import { useAppStore } from './appStore';
+import { translate } from '../i18n/translate';
+import type { TranslationKey, TranslationParams } from '../i18n/types';
 export { validateOntology, isValidFabricIQName, fabricIQNameError, type ValidationError } from '../lib/ontologyValidation';
 import type {
   RdfProjectionResource,
@@ -122,17 +124,23 @@ function mutationError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function unsupportedSourceEdit(action: string): string {
-  return `${action} is not supported for source-backed RDF. `
-    + 'Only unambiguous labels, comments, and direct subclass edges can be edited.';
+function unsupportedSourceEdit(actionKey: TranslationKey): string {
+  const language = useAppStore.getState().language;
+  return translate(language, 'designer.mutation.unsupported', {
+    action: translate(language, actionKey),
+  });
 }
 
 function requireProjectionResource(
   resource: RdfProjectionResource | undefined,
-  label: string,
+  labelKey: TranslationKey,
+  labelParams?: TranslationParams,
 ): RdfProjectionResource {
   if (!resource) {
-    throw new Error(`${label} has no exact RDF resource mapping.`);
+    const language = useAppStore.getState().language;
+    throw new Error(translate(language, 'designer.mutation.missingResource', {
+      label: translate(language, labelKey, labelParams),
+    }));
   }
   return resource;
 }
@@ -296,7 +304,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
       try {
         const target = requireProjectionResource(
           s.rdfDocument.projection.ontology,
-          'Ontology',
+          'designer.mutation.label.ontology',
         );
         const rdfDocument = applyLiteralEdit(
           s.rdfDocument,
@@ -335,7 +343,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
       try {
         const target = requireProjectionResource(
           s.rdfDocument.projection.ontology,
-          'Ontology',
+          'designer.mutation.label.ontology',
         );
         const rdfDocument = applyLiteralEdit(
           s.rdfDocument,
@@ -364,7 +372,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
   // ─ Entities ─────────────────────────────────────────────────────────────
   addEntity: () => {
     if (get().rdfDocument) {
-      set({ mutationError: unsupportedSourceEdit('Adding an entity') });
+      set({ mutationError: unsupportedSourceEdit('designer.mutation.action.addEntity') });
       return;
     }
     const name = 'New Entity';
@@ -410,7 +418,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
         || (keys[0] !== 'name' && keys[0] !== 'description')
       ) {
         return {
-          mutationError: unsupportedSourceEdit('This entity change'),
+          mutationError: unsupportedSourceEdit('designer.mutation.action.entityChange'),
         };
       }
       const field = keys[0] as 'name' | 'description';
@@ -421,7 +429,8 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
       try {
         const target = requireProjectionResource(
           s.rdfDocument.projection.entities[id],
-          `Entity "${entity.name}"`,
+          'designer.mutation.label.entity',
+          { name: entity.name },
         );
         const predicate = field === 'name' ? RDFS_LABEL : RDFS_COMMENT;
         const rdfDocument = applyLiteralEdit(
@@ -450,7 +459,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
 
   removeEntity: (id) =>
     set((s) => s.rdfDocument ? {
-      mutationError: unsupportedSourceEdit('Deleting an entity'),
+      mutationError: unsupportedSourceEdit('designer.mutation.action.deleteEntity'),
     } : ({
       ...historyPush(s),
       ontology: {
@@ -470,7 +479,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
   // ─ Properties ───────────────────────────────────────────────────────────
   addProperty: (entityId) =>
     set((s) => s.rdfDocument ? {
-      mutationError: unsupportedSourceEdit('Adding a property'),
+      mutationError: unsupportedSourceEdit('designer.mutation.action.addProperty'),
     } : ({
       ...historyPush(s),
       ontology: {
@@ -486,7 +495,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
 
   updateProperty: (entityId, index, updates) =>
     set((s) => s.rdfDocument ? {
-      mutationError: unsupportedSourceEdit('Editing a property'),
+      mutationError: unsupportedSourceEdit('designer.mutation.action.editProperty'),
     } : ({
       ...historyPush(s),
       ontology: {
@@ -507,7 +516,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
 
   removeProperty: (entityId, index) =>
     set((s) => s.rdfDocument ? {
-      mutationError: unsupportedSourceEdit('Deleting a property'),
+      mutationError: unsupportedSourceEdit('designer.mutation.action.deleteProperty'),
     } : ({
       ...historyPush(s),
       ontology: {
@@ -523,7 +532,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
 
   moveProperty: (entityId, fromIndex, toIndex) =>
     set((s) => s.rdfDocument ? {
-      mutationError: unsupportedSourceEdit('Reordering properties'),
+      mutationError: unsupportedSourceEdit('designer.mutation.action.reorderProperties'),
     } : ({
       ...historyPush(s),
       ontology: {
@@ -542,7 +551,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
   // ─ Relationships ────────────────────────────────────────────────────────
   addRelationship: (from, to) => {
     if (get().rdfDocument) {
-      set({ mutationError: unsupportedSourceEdit('Adding a relationship') });
+      set({ mutationError: unsupportedSourceEdit('designer.mutation.action.addRelationship') });
       return;
     }
     const ontology = get().ontology;
@@ -586,7 +595,10 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
       const mapping = s.rdfDocument.projection.relationships[id];
       if (!mapping) {
         return {
-          mutationError: 'This relationship has no exact RDF statement mapping.',
+          mutationError: translate(
+            useAppStore.getState().language,
+            'designer.mutation.missingRelationshipMapping',
+          ),
         };
       }
       const keys = Object.keys(updates);
@@ -599,27 +611,27 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
           ) {
             return {
               mutationError: unsupportedSourceEdit(
-                'This subclass change',
+                'designer.mutation.action.subclassChange',
               ),
             };
           }
           const oldChild = requireProjectionResource(
             s.rdfDocument.projection.entities[relationship.from],
-            'Subclass',
+            'designer.mutation.label.subclass',
           ).term;
           const oldParent = requireProjectionResource(
             s.rdfDocument.projection.entities[relationship.to],
-            'Parent class',
+            'designer.mutation.label.parentClass',
           ).term;
           const newFrom = updates.from ?? relationship.from;
           const newTo = updates.to ?? relationship.to;
           const newChild = requireProjectionResource(
             s.rdfDocument.projection.entities[newFrom],
-            'Subclass',
+            'designer.mutation.label.subclass',
           ).term;
           const newParent = requireProjectionResource(
             s.rdfDocument.projection.entities[newTo],
-            'Parent class',
+            'designer.mutation.label.parentClass',
           ).term;
           rdfDocument = applySubclassEdit(
             rdfDocument,
@@ -637,7 +649,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
           ) {
             return {
               mutationError: unsupportedSourceEdit(
-                'This relationship change',
+                'designer.mutation.action.relationshipChange',
               ),
             };
           }
@@ -696,18 +708,18 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
         ) {
           return {
             mutationError: unsupportedSourceEdit(
-              'Deleting this relationship',
+              'designer.mutation.action.deleteRelationship',
             ),
           };
         }
         try {
           const child = requireProjectionResource(
             s.rdfDocument.projection.entities[relationship.from],
-            'Subclass',
+            'designer.mutation.label.subclass',
           ).term;
           const parent = requireProjectionResource(
             s.rdfDocument.projection.entities[relationship.to],
-            'Parent class',
+            'designer.mutation.label.parentClass',
           ).term;
           return {
             ...historyPush(s),
@@ -748,7 +760,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
 
   addRelationshipAttribute: (relId) =>
     set((s) => s.rdfDocument ? {
-      mutationError: unsupportedSourceEdit('Adding a relationship attribute'),
+      mutationError: unsupportedSourceEdit('designer.mutation.action.addRelationshipAttribute'),
     } : ({
       ...historyPush(s),
       ontology: {
@@ -764,7 +776,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
 
   updateRelationshipAttribute: (relId, index, updates) =>
     set((s) => s.rdfDocument ? {
-      mutationError: unsupportedSourceEdit('Editing a relationship attribute'),
+      mutationError: unsupportedSourceEdit('designer.mutation.action.editRelationshipAttribute'),
     } : ({
       ...historyPush(s),
       ontology: {
@@ -785,7 +797,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
 
   removeRelationshipAttribute: (relId, index) =>
     set((s) => s.rdfDocument ? {
-      mutationError: unsupportedSourceEdit('Deleting a relationship attribute'),
+      mutationError: unsupportedSourceEdit('designer.mutation.action.deleteRelationshipAttribute'),
     } : ({
       ...historyPush(s),
       ontology: {

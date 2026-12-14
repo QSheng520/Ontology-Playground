@@ -78,5 +78,23 @@ describe('strict generation property validation', () => {
       entityId: 'item',
       message: '属性名称“-bad”必须以字母或数字开头。',
     });
+
+    const missingSource = ontology([identifier]);
+    missingSource.relationships.push({
+      id: 'rel',
+      name: 'uses',
+      from: '',
+      to: 'item',
+      cardinality: 'one-to-many',
+    });
+    expect(validateOntology(missingSource)).toContainEqual({
+      relationshipId: 'rel',
+      message: '"uses" points from "(none)" which doesn\'t exist. '
+        + 'Pick a valid source entity.',
+    });
+    expect(validateOntology(missingSource, 'zh')).toContainEqual({
+      relationshipId: 'rel',
+      message: '“uses”的起点“未指定”不存在。请选择有效的源实体。',
+    });
   });
 });

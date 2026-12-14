@@ -7,6 +7,8 @@ import type {
   Relationship,
   RelationshipAttribute,
 } from '../data/ontology';
+import { translate } from '../i18n/translate';
+import type { LanguageId, TranslationParams } from '../i18n/types';
 
 const PROPERTY_TYPES: readonly Property['type'][] = [
   'string',
@@ -43,6 +45,7 @@ export interface OntologySchemaIssue {
 
 export interface OntologySchemaOptions {
   defaultEntityColors?: readonly string[];
+  language?: LanguageId;
 }
 
 export interface OntologySchemaResult {
@@ -50,26 +53,57 @@ export interface OntologySchemaResult {
   issues: OntologySchemaIssue[];
 }
 
+type SchemaExpectationKey =
+  | 'schema.issue.string'
+  | 'schema.issue.optionalString'
+  | 'schema.issue.array'
+  | 'schema.issue.optionalArray'
+  | 'schema.issue.object'
+  | 'schema.issue.optionalObject'
+  | 'schema.issue.optionalBoolean'
+  | 'schema.issue.nonEmptyString'
+  | 'schema.issue.optionalStringArray'
+  | 'schema.issue.oneOf'
+  | 'schema.issue.optionalOneOf'
+  | 'schema.issue.arrayOf';
+
+type PendingSchemaIssue = {
+  path: string;
+  expectationKey: SchemaExpectationKey;
+  params?: TranslationParams;
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function addIssue(
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
   path: string,
-  expectation: string,
+  expectationKey: SchemaExpectationKey,
+  params?: TranslationParams,
 ): void {
-  issues.push({
+  issues.push({ path, expectationKey, params });
+}
+
+function finalizeIssues(
+  issues: readonly PendingSchemaIssue[],
+  language: LanguageId,
+): OntologySchemaIssue[] {
+  return issues.map(({ path, expectationKey, params }) => ({
     path,
-    message: `${path} must be ${expectation}.`,
-  });
+    message: translate(language, 'schema.issue.message', {
+      path,
+      expectation: translate(language, expectationKey, params),
+    }),
+  }));
 }
 
 function readString(
   record: Record<string, unknown>,
   key: string,
   path: string,
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
   defaultValue?: string,
 ): string {
   const value = record[key];
@@ -77,7 +111,7 @@ function readString(
     return defaultValue;
   }
   if (typeof value !== 'string') {
-    addIssue(issues, path, 'a string');
+    addIssue(issues, path, 'schema.issue.string');
     return defaultValue ?? '';
   }
   return value;
@@ -87,12 +121,12 @@ function readOptionalString(
   record: Record<string, unknown>,
   key: string,
   path: string,
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
 ): string | undefined {
   const value = record[key];
   if (value === undefined) return undefined;
   if (typeof value !== 'string') {
-    addIssue(issues, path, 'a string when provided');
+    addIssue(issues, path, 'schema.issue.optionalString');
     return undefined;
   }
   return value;
@@ -102,16 +136,16 @@ function readStringArray(
   record: Record<string, unknown>,
   key: string,
   path: string,
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
 ): string[] {
   const value = record[key];
   if (!Array.isArray(value)) {
-    addIssue(issues, path, 'an array');
+    addIssue(issues, path, 'schema.issue.array');
     return [];
   }
   return value.map((item, index) => {
     if (typeof item !== 'string') {
-      addIssue(issues, `${path}[${index}]`, 'a string');
+      addIssue(issues, `${path}[${index}]`, 'schema.issue.string');
       return '';
     }
     return item;
@@ -132,11 +166,13 @@ function readEnum<T extends string>(
   path: string,
   allowedValues: readonly T[],
   fallback: T,
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
 ): T {
   const value = record[key];
   if (!isAllowedValue(value, allowedValues)) {
-    addIssue(issues, path, `one of: ${allowedValues.join(', ')}`);
+    addIssue(issues, path, 'schema.issue.oneOf', {
+      values: allowedValues.join(', '),
+    });
     return fallback;
   }
   return value;
@@ -147,12 +183,14 @@ function readOptionalEnum<T extends string>(
   key: string,
   path: string,
   allowedValues: readonly T[],
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
 ): T | undefined {
   const value = record[key];
   if (value === undefined) return undefined;
   if (!isAllowedValue(value, allowedValues)) {
-    addIssue(issues, path, `one of: ${allowedValues.join(', ')} when provided`);
+    addIssue(issues, path, 'schema.issue.optionalOneOf', {
+      values: allowedValues.join(', '),
+    });
     return undefined;
   }
   return value;
@@ -161,10 +199,10 @@ function readOptionalEnum<T extends string>(
 function parseProperty(
   value: unknown,
   path: string,
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
 ): Property {
   if (!isRecord(value)) {
-    addIssue(issues, path, 'an object');
+    addIssue(issues, path, 'schema.issue.object');
     return { name: '', type: 'string' };
   }
 
@@ -184,7 +222,7 @@ function parseProperty(
     if (typeof value.isIdentifier === 'boolean') {
       property.isIdentifier = value.isIdentifier;
     } else {
-      addIssue(issues, `${path}.isIdentifier`, 'a boolean when provided');
+      addIssue(issues, `${path}.isIdentifier`, 'schema.issue.optionalBoolean');
     }
   }
 
@@ -201,14 +239,14 @@ function parseProperty(
 
   if (value.values !== undefined) {
     if (!Array.isArray(value.values)) {
-      addIssue(issues, `${path}.values`, 'an array of strings when provided');
+      addIssue(issues, `${path}.values`, 'schema.issue.optionalStringArray');
     } else {
       const enumValues: string[] = [];
       value.values.forEach((enumValue, index) => {
         if (typeof enumValue === 'string') {
           enumValues.push(enumValue);
         } else {
-          addIssue(issues, `${path}.values[${index}]`, 'a string');
+          addIssue(issues, `${path}.values[${index}]`, 'schema.issue.string');
         }
       });
       property.values = enumValues;
@@ -222,11 +260,11 @@ function parseEntity(
   value: unknown,
   index: number,
   defaultColors: readonly string[],
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
 ): EntityType {
   const path = `entityTypes[${index}]`;
   if (!isRecord(value)) {
-    addIssue(issues, path, 'an object');
+    addIssue(issues, path, 'schema.issue.object');
     return {
       id: '',
       name: '',
@@ -239,7 +277,7 @@ function parseEntity(
 
   let properties: Property[] = [];
   if (!Array.isArray(value.properties)) {
-    addIssue(issues, `${path}.properties`, 'an array');
+    addIssue(issues, `${path}.properties`, 'schema.issue.array');
   } else {
     properties = value.properties.map((property, propertyIndex) =>
       parseProperty(property, `${path}.properties[${propertyIndex}]`, issues)
@@ -250,12 +288,12 @@ function parseEntity(
   if (value.color === undefined || value.color === '') {
     color = defaultColors[index % defaultColors.length] ?? '';
     if (!color) {
-      addIssue(issues, `${path}.color`, 'a non-empty string');
+      addIssue(issues, `${path}.color`, 'schema.issue.nonEmptyString');
     }
   } else if (typeof value.color === 'string') {
     color = value.color;
   } else {
-    addIssue(issues, `${path}.color`, 'a string when provided');
+    addIssue(issues, `${path}.color`, 'schema.issue.optionalString');
     color = defaultColors[index % defaultColors.length] ?? '';
   }
 
@@ -278,10 +316,10 @@ function parseEntity(
 function parseRelationshipAttribute(
   value: unknown,
   path: string,
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
 ): RelationshipAttribute {
   if (!isRecord(value)) {
-    addIssue(issues, path, 'an object');
+    addIssue(issues, path, 'schema.issue.object');
     return { name: '', type: '' };
   }
 
@@ -294,11 +332,11 @@ function parseRelationshipAttribute(
 function parseRelationship(
   value: unknown,
   index: number,
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
 ): Relationship {
   const path = `relationships[${index}]`;
   if (!isRecord(value)) {
-    addIssue(issues, path, 'an object');
+    addIssue(issues, path, 'schema.issue.object');
     return {
       id: '',
       name: '',
@@ -342,7 +380,7 @@ function parseRelationship(
 
   if (value.attributes !== undefined) {
     if (!Array.isArray(value.attributes)) {
-      addIssue(issues, `${path}.attributes`, 'an array when provided');
+      addIssue(issues, `${path}.attributes`, 'schema.issue.optionalArray');
     } else {
       relationship.attributes = value.attributes.map((attribute, attributeIndex) =>
         parseRelationshipAttribute(
@@ -359,11 +397,11 @@ function parseRelationship(
 
 function parseRdfMetadata(
   value: unknown,
-  issues: OntologySchemaIssue[],
+  issues: PendingSchemaIssue[],
 ): OntologyRdfMetadata | undefined {
   if (value === undefined) return undefined;
   if (!isRecord(value)) {
-    addIssue(issues, 'rdfMetadata', 'an object when provided');
+    addIssue(issues, 'rdfMetadata', 'schema.issue.optionalObject');
     return undefined;
   }
 
@@ -377,7 +415,8 @@ function parseRdfMetadata(
     addIssue(
       issues,
       'rdfMetadata.preservedSourceFeatures',
-      `an array containing only: ${PRESERVED_SOURCE_FEATURES.join(', ')}`,
+      'schema.issue.arrayOf',
+      { values: PRESERVED_SOURCE_FEATURES.join(', ') },
     );
     return false;
   });
@@ -413,17 +452,18 @@ export function parseOntologyValue(
   value: unknown,
   options: OntologySchemaOptions = {},
 ): OntologySchemaResult {
-  const issues: OntologySchemaIssue[] = [];
+  const language = options.language ?? 'en';
+  const issues: PendingSchemaIssue[] = [];
   if (!isRecord(value)) {
-    addIssue(issues, 'ontology', 'an object');
-    return { ontology: null, issues };
+    addIssue(issues, 'ontology', 'schema.issue.object');
+    return { ontology: null, issues: finalizeIssues(issues, language) };
   }
 
   const defaultColors = options.defaultEntityColors ?? [];
 
   let entityTypes: EntityType[] = [];
   if (!Array.isArray(value.entityTypes)) {
-    addIssue(issues, 'entityTypes', 'an array');
+    addIssue(issues, 'entityTypes', 'schema.issue.array');
   } else {
     entityTypes = value.entityTypes.map((entity, index) =>
       parseEntity(entity, index, defaultColors, issues)
@@ -432,7 +472,7 @@ export function parseOntologyValue(
 
   let relationships: Relationship[] = [];
   if (!Array.isArray(value.relationships)) {
-    addIssue(issues, 'relationships', 'an array');
+    addIssue(issues, 'relationships', 'schema.issue.array');
   } else {
     relationships = value.relationships.map((relationship, index) =>
       parseRelationship(relationship, index, issues)
@@ -456,6 +496,6 @@ export function parseOntologyValue(
 
   return {
     ontology: issues.length === 0 ? ontology : null,
-    issues,
+    issues: finalizeIssues(issues, language),
   };
 }

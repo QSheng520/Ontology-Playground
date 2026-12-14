@@ -113,6 +113,7 @@ function parseBuilderOntology(
 ): Ontology {
   const result = parseOntologyValue(value, {
     defaultEntityColors: DEFAULT_ENTITY_COLORS,
+    language,
   });
   if (!result.ontology) {
     throw new BuilderUserFacingError(formatErrors(

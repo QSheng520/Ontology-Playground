@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore, validateOntology, isValidFabricIQName, fabricIQNameError } from './designerStore';
+import { useAppStore } from './appStore';
 import type { Ontology } from '../data/ontology';
 import { parseRDF } from '../lib/rdf/parser';
 import { serializeToRDF } from '../lib/rdf/serializer';
@@ -176,8 +177,21 @@ describe('source-backed RDF editing', () => {
       useDesignerStore.getState().addProperty('room');
 
       expect(useDesignerStore.getState().ontology).toBe(before);
-      expect(useDesignerStore.getState().mutationError)
-        .toMatch(/not supported/i);
+      expect(useDesignerStore.getState().mutationError).toBe(
+        'Adding a property is not supported for source-backed RDF. '
+        + 'Only unambiguous labels, comments, and direct subclass edges can be edited.',
+      );
+
+      useAppStore.getState().setLanguage('zh');
+      try {
+        useDesignerStore.getState().clearMutationError();
+        useDesignerStore.getState().addProperty('room');
+        expect(useDesignerStore.getState().mutationError).toBe(
+          '源 RDF 不支持添加属性。只能编辑无歧义的标签、注释和直接子类边。',
+        );
+      } finally {
+        useAppStore.getState().setLanguage('en');
+      }
     });
 
     it('edits and removes only the mapped direct subclass statement', async () => {

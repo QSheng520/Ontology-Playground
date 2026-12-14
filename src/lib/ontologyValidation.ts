@@ -131,7 +131,7 @@ export function validateOntology(
       errors.push({
         message: translate(language, 'validation.missingSource', {
           label,
-          from: r.from || '(none)',
+          from: r.from || translate(language, 'validation.noneValue'),
         }),
         relationshipId: r.id,
       });
@@ -140,7 +140,7 @@ export function validateOntology(
       errors.push({
         message: translate(language, 'validation.missingTarget', {
           label,
-          to: r.to || '(none)',
+          to: r.to || translate(language, 'validation.noneValue'),
         }),
         relationshipId: r.id,
       });

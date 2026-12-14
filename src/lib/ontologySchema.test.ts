@@ -122,6 +122,32 @@ describe('parseOntologyValue', () => {
     }]);
   });
 
+  it('localizes issue messages without changing English output', () => {
+    const missingArray = validOntology() as {
+      entityTypes: Array<Record<string, unknown>>;
+    };
+    delete missingArray.entityTypes[0].properties;
+    expect(parseOntologyValue(missingArray, {
+      defaultEntityColors: colors,
+      language: 'zh',
+    }).issues).toEqual([{
+      path: 'entityTypes[0].properties',
+      message: 'entityTypes[0].properties 必须为数组。',
+    }]);
+
+    const invalidEnum = validOntology() as {
+      relationships: Array<Record<string, unknown>>;
+    };
+    invalidEnum.relationships[0].cardinality = 'sometimes';
+    expect(parseOntologyValue(invalidEnum, {
+      defaultEntityColors: colors,
+      language: 'zh',
+    }).issues[0]?.message).toBe(
+      'relationships[0].cardinality 必须为以下之一：'
+      + 'one-to-one, one-to-many, many-to-one, many-to-many。',
+    );
+  });
+
   it('preserves validated RDF provenance metadata', () => {
     const candidate = validOntology() as Record<string, unknown>;
     candidate.rdfMetadata = {
