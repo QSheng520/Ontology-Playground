@@ -1,3 +1,6 @@
+import { translate } from '../i18n/translate';
+import type { LanguageId } from '../i18n/types';
+
 export const LARGE_GRAPH_ELEMENT_THRESHOLD = 1_000;
 export const LARGE_ONTOLOGY_LIST_LIMIT = 100;
 
@@ -16,20 +19,25 @@ export function isLargeOntologyGraph(ontology: OntologyGraph): boolean {
 
 export function getDesignerScaleError(
   elementCount: number,
-  displayName = 'This ontology',
+  displayName?: string,
+  language: LanguageId = 'en',
 ): string | null {
   if (elementCount < LARGE_GRAPH_ELEMENT_THRESHOLD) return null;
-  return `${displayName} contains ${elementCount.toLocaleString()} graph elements, ` +
-    'which is too large for safe all-at-once editing. Open it in the catalogue viewer instead.';
+  return translate(language, 'designer.scaleError', {
+    name: displayName ?? translate(language, 'designer.scaleDefaultName'),
+    count: elementCount.toLocaleString(language === 'zh' ? 'zh-CN' : 'en'),
+  });
 }
 
 export function getOntologyDesignerScaleError(
   ontology: OntologyGraph,
   displayName?: string,
+  language: LanguageId = 'en',
 ): string | null {
   return getDesignerScaleError(
     ontologyGraphElementCount(ontology),
     displayName,
+    language,
   );
 }
 

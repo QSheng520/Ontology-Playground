@@ -112,6 +112,7 @@ export function OntologyDesigner({ route }: OntologyDesignerProps) {
         const scaleError = getOntologyDesignerScaleError(
           entry.ontology,
           entry.name,
+          useAppStore.getState().language,
         );
         if (scaleError) {
           setLoadError(scaleError);
@@ -192,7 +193,7 @@ export function OntologyDesigner({ route }: OntologyDesignerProps) {
           {t('designer.completeMode.a')}
           {editingCatalogueEntry?.name ?? ontology.name}
           {t('designer.completeMode.b')}
-          {' '}{t('designer.sourceHash')} <code>{rdfDocument.source.hash}</code>{' '}
+          {' '}{t('designer.sourceHash')} <code>{rdfDocument.source.hash}</code>
           {t('designer.sourceStats', {
             source: rdfDocument.originalQuads.length.toLocaleString(
               language === 'zh' ? 'zh-CN' : 'en',

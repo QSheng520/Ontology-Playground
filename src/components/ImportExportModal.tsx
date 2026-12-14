@@ -704,7 +704,9 @@ export function ImportExportModal({ onClose, onFabricPush }: ImportExportModalPr
                     textAlign: 'left',
                   }}>
                     {t('importExport.lastExport', {
-                      kind: lastRdfExport.kind,
+                      kind: t(lastRdfExport.kind === 'modified'
+                        ? 'designer.actions.kind.modified'
+                        : 'designer.actions.kind.original'),
                       source: lastRdfExport.sourceTripleCount.toLocaleString(locale),
                       exported: lastRdfExport.exportedTripleCount.toLocaleString(locale),
                       patches: lastRdfExport.patchCount.toLocaleString(locale),

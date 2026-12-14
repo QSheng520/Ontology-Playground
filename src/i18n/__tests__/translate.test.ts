@@ -36,6 +36,12 @@ describe('translate', () => {
     ).toBe('本体图谱：1 个实体类型，4 个关系。交互式图表。');
   });
 
+  it('keeps dollar replacement patterns in params literal', () => {
+    expect(
+      translate('en', 'toast.questComplete', { badge: '$& $` $\' $$' }),
+    ).toBe('Quest Complete! Earned: $& $` $\' $$');
+  });
+
   it('returns the key itself for keys missing from every dictionary', () => {
     const missing = 'does.not.exist' as TranslationKey;
     expect(translate('en', missing)).toBe(missing);

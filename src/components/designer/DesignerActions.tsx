@@ -270,10 +270,17 @@ export function DesignerToolbar({
  * Validation feedback — rendered in the sidebar.
  */
 export function DesignerValidation() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const validationErrors = useDesignerStore((s) => s.validationErrors);
   const lastValidatedAt = useDesignerStore((s) => s._lastValidatedAt);
   const [showSuccess, setShowSuccess] = useState(false);
+
+  // Re-localize existing validation messages when the UI language changes.
+  useEffect(() => {
+    if (useDesignerStore.getState().validationErrors.length > 0) {
+      useDesignerStore.getState().refreshValidation();
+    }
+  }, [language]);
 
   // Show success banner for 3 seconds when validation runs with 0 errors
   useEffect(() => {

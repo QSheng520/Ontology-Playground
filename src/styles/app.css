@@ -228,7 +228,7 @@
 
 .lang-option.active {
   background: var(--ms-blue);
-  color: #FFFFFF;
+  color: var(--on-accent);
 }
 
 .lang-option:focus-visible {

@@ -8,6 +8,7 @@
 import { create } from 'zustand';
 import type { Ontology, EntityType, Property, Relationship, RelationshipAttribute } from '../data/ontology';
 import { validateOntology, type ValidationError } from '../lib/ontologyValidation';
+import { useAppStore } from './appStore';
 export { validateOntology, isValidFabricIQName, fabricIQNameError, type ValidationError } from '../lib/ontologyValidation';
 import type {
   RdfProjectionResource,
@@ -251,6 +252,7 @@ interface DesignerState {
   ) => void;
   resetDraft: () => void;
   validate: () => ValidationError[];
+  refreshValidation: () => void;
   clearMutationError: () => void;
 
   // History (undo / redo)
@@ -826,9 +828,19 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
     const state = get();
     const errors = state.rdfDocument
       ? []
-      : validateOntology(state.ontology);
+      : validateOntology(state.ontology, useAppStore.getState().language);
     set({ validationErrors: errors, _lastValidatedAt: Date.now() });
     return errors;
+  },
+
+  // Re-render existing validation feedback in the active language without
+  // restarting the success banner's timer.
+  refreshValidation: () => {
+    const state = get();
+    const errors = state.rdfDocument
+      ? []
+      : validateOntology(state.ontology, useAppStore.getState().language);
+    set({ validationErrors: errors });
   },
 
   clearMutationError: () => set({ mutationError: null }),

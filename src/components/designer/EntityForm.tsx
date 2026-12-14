@@ -10,7 +10,7 @@ const PROPERTY_TYPES: Property['type'][] = [
 ];
 
 export function EntityForm() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const {
     ontology,
     rdfDocument,
@@ -151,8 +151,8 @@ export function EntityForm() {
                       ? t('designer.nameLockedTitle')
                       : undefined}
                   />
-                  {entity.name && fabricIQNameError('Entity type', entity.name) && (
-                    <span className="designer-field-hint error">{fabricIQNameError('Entity type', entity.name)}</span>
+                  {entity.name && fabricIQNameError('Entity type', entity.name, language) && (
+                    <span className="designer-field-hint error">{fabricIQNameError('Entity type', entity.name, language)}</span>
                   )}
                 </label>
 
@@ -223,7 +223,7 @@ export function EntityForm() {
 
                   <div className="designer-property-list">
                     {entity.properties.map((prop, idx) => {
-                      const propNameErr = prop.name ? fabricIQNameError('Property', prop.name) : null;
+                      const propNameErr = prop.name ? fabricIQNameError('Property', prop.name, language) : null;
                       const idTypeErr = prop.isIdentifier && prop.type !== 'string' && prop.type !== 'integer'
                         ? t('designer.entity.identifierTypeError', { type: prop.type })
                         : null;

@@ -24,7 +24,9 @@ export function translate(
   let text: string = dictionaries[language]?.[key] ?? en[key] ?? key;
   if (params) {
     for (const [name, value] of Object.entries(params)) {
-      text = text.replaceAll(`{{${name}}}`, String(value));
+      // A function replacement keeps `$&`, `$'`, and other replacement
+      // patterns in user-supplied values literal.
+      text = text.replaceAll(`{{${name}}}`, () => String(value));
     }
   }
   return text;

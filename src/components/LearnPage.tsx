@@ -30,7 +30,7 @@ export function LearnPage({ route }: LearnPageProps) {
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}learn.json`)
       .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load (${res.status})`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<LearnManifest>;
       })
       .then(setManifest)

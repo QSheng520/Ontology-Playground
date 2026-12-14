@@ -310,6 +310,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
     const scaleError = getOntologyDesignerScaleError(
       loaded.ontology,
       loaded.name,
+      useAppStore.getState().language,
     );
     if (scaleError) {
       setPayloadErrors((current) => ({
@@ -534,6 +535,7 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
               const designerScaleError = getDesignerScaleError(
                 entry.entityCount + entry.relationshipCount,
                 entry.name,
+                useAppStore.getState().language,
               );
               const showGeneratedRdf =
                 rdfView?.id === entry.id

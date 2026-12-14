@@ -171,6 +171,7 @@ function App() {
     const scaleError = getOntologyDesignerScaleError(
       ontologyAtStart,
       ontologyAtStart.name,
+      state.language,
     );
     if (scaleError) {
       setToast({ message: scaleError, icon: '!' });

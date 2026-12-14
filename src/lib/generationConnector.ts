@@ -1,3 +1,6 @@
+import { translate } from '../i18n/translate';
+import type { LanguageId } from '../i18n/types';
+
 export const MAX_DESCRIPTION_LENGTH = 8000;
 export const GENERATION_TIMEOUT_MS = 45_000;
 
@@ -63,12 +66,15 @@ export function matchesGenerationConnector(
     && value.id === connector.id && value.revision === connector.revision;
 }
 
-export function generationRequestError(status: number): string {
+export function generationRequestError(
+  status: number,
+  language: LanguageId = 'en',
+): string {
   if (status === 401 || status === 403) {
-    return 'Generation authorization failed. Sign in through the protected gateway and reload the connector.';
+    return translate(language, 'nlBuilder.authFailed');
   }
   if (status === 404 || status === 503) {
-    return 'Generation connector is unavailable or not configured. Contact your administrator.';
+    return translate(language, 'nlBuilder.connectorUnavailable');
   }
-  return 'Generation service is unavailable. Please try again later.';
+  return translate(language, 'nlBuilder.serviceUnavailable');
 }

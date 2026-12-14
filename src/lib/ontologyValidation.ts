@@ -1,4 +1,6 @@
 import type { Ontology } from '../data/ontology';
+import { translate } from '../i18n/translate';
+import type { LanguageId } from '../i18n/types';
 
 export interface ValidationError {
   message: string;
@@ -12,56 +14,95 @@ export function isValidFabricIQName(name: string): boolean {
   return FABRIC_IQ_NAME_RE.test(name);
 }
 
-export function fabricIQNameError(kind: string, name: string): string | null {
+export function fabricIQNameError(
+  kind: string,
+  name: string,
+  language: LanguageId = 'en',
+): string | null {
   if (!name) return null;
-  if (name.length > 26) return `${kind} name "${name}" exceeds 26 characters.`;
-  if (!/^[A-Za-z0-9]/.test(name)) return `${kind} name "${name}" must start with a letter or digit.`;
-  if (!/[A-Za-z0-9]$/.test(name)) return `${kind} name "${name}" must end with a letter or digit.`;
-  if (!FABRIC_IQ_NAME_RE.test(name)) return `${kind} name "${name}" may only contain letters, digits, hyphens, and underscores.`;
+  const kindLabel = language === 'en'
+    ? kind
+    : translate(
+        language,
+        kind === 'Entity type' ? 'validation.entityKind' : 'validation.propertyKind',
+      );
+  if (name.length > 26) {
+    return translate(language, 'validation.nameTooLong', { kind: kindLabel, name });
+  }
+  if (!/^[A-Za-z0-9]/.test(name)) {
+    return translate(language, 'validation.nameMustStart', { kind: kindLabel, name });
+  }
+  if (!/[A-Za-z0-9]$/.test(name)) {
+    return translate(language, 'validation.nameMustEnd', { kind: kindLabel, name });
+  }
+  if (!FABRIC_IQ_NAME_RE.test(name)) {
+    return translate(language, 'validation.nameChars', { kind: kindLabel, name });
+  }
   return null;
 }
 
-export function validateOntology(ontology: Ontology): ValidationError[] {
+export function validateOntology(
+  ontology: Ontology,
+  language: LanguageId = 'en',
+): ValidationError[] {
   const errors: ValidationError[] = [];
   if (ontology.entityTypes.length === 0) {
-    errors.push({ message: 'Add at least one entity type to your ontology.' });
+    errors.push({ message: translate(language, 'validation.noEntities') });
   }
   const entityIds = new Set<string>();
   const propNameTypeMap = new Map<string, { type: string; entityName: string }>();
   for (const e of ontology.entityTypes) {
-    const label = e.name || 'Unnamed entity';
+    const label = e.name || translate(language, 'validation.unnamedEntity');
     if (!e.id) {
-      errors.push({ message: `"${label}" is missing an internal ID.`, entityId: e.id });
+      errors.push({
+        message: translate(language, 'validation.missingId', { label }),
+        entityId: e.id,
+      });
     } else if (entityIds.has(e.id)) {
-      errors.push({ message: `Two entities share the same ID "${e.id}". Rename one of them.`, entityId: e.id });
+      errors.push({
+        message: translate(language, 'validation.duplicateEntityId', { id: e.id }),
+        entityId: e.id,
+      });
     } else {
       entityIds.add(e.id);
     }
     if (!e.name) {
-      errors.push({ message: 'One of your entities has no name. Give it a name.', entityId: e.id });
+      errors.push({
+        message: translate(language, 'validation.noEntityName'),
+        entityId: e.id,
+      });
     }
-    const nameErr = fabricIQNameError('Entity type', e.name);
+    const nameErr = fabricIQNameError('Entity type', e.name, language);
     if (nameErr) errors.push({ message: nameErr, entityId: e.id });
     if (!e.properties.some((p) => p.isIdentifier)) {
       errors.push({
-        message: `"${label}" has no identifier property. Click the key icon (🔑) on one of its properties to mark it as the unique identifier.`,
+        message: translate(language, 'validation.noIdentifier', { label }),
         entityId: e.id,
       });
     }
     for (const p of e.properties) {
       if (p.isIdentifier && p.type !== 'string' && p.type !== 'integer') {
         errors.push({
-          message: `Identifier property "${p.name}" on "${label}" must be string or integer type for Fabric IQ compatibility.`,
+          message: translate(language, 'validation.identifierType', {
+            property: p.name,
+            label,
+          }),
           entityId: e.id,
         });
       }
       if (p.name) {
-        const propNameErr = fabricIQNameError('Property', p.name);
+        const propNameErr = fabricIQNameError('Property', p.name, language);
         if (propNameErr) errors.push({ message: propNameErr, entityId: e.id });
         const existing = propNameTypeMap.get(p.name);
         if (existing && existing.type !== p.type) {
           errors.push({
-            message: `Property "${p.name}" is defined as "${p.type}" in "${label}" but as "${existing.type}" in "${existing.entityName}". Fabric IQ requires the same type when property names match across entity types.`,
+            message: translate(language, 'validation.propertyTypeMismatch', {
+              property: p.name,
+              type: p.type,
+              label,
+              existingType: existing.type,
+              existingEntity: existing.entityName,
+            }),
             entityId: e.id,
           });
         } else if (!existing) {
@@ -72,26 +113,35 @@ export function validateOntology(ontology: Ontology): ValidationError[] {
   }
   const graphElementIds = new Set(entityIds);
   for (const r of ontology.relationships) {
-    const label = r.name || 'Unnamed relationship';
+    const label = r.name || translate(language, 'validation.unnamedRelationship');
     if (!r.id) {
-      errors.push({ message: `"${label}" is missing an internal ID.`, relationshipId: r.id });
+      errors.push({
+        message: translate(language, 'validation.missingId', { label }),
+        relationshipId: r.id,
+      });
     } else if (graphElementIds.has(r.id)) {
       const message = entityIds.has(r.id)
-        ? `An entity and relationship share the same ID "${r.id}". IDs must be unique across the designer graph.`
-        : `Two relationships share the same ID "${r.id}". Rename one of them.`;
+        ? translate(language, 'validation.entityRelationshipIdConflict', { id: r.id })
+        : translate(language, 'validation.duplicateRelationshipId', { id: r.id });
       errors.push({ message, relationshipId: r.id });
     } else {
       graphElementIds.add(r.id);
     }
     if (!entityIds.has(r.from)) {
       errors.push({
-        message: `"${label}" points from "${r.from || '(none)'}" which doesn't exist. Pick a valid source entity.`,
+        message: translate(language, 'validation.missingSource', {
+          label,
+          from: r.from || '(none)',
+        }),
         relationshipId: r.id,
       });
     }
     if (!entityIds.has(r.to)) {
       errors.push({
-        message: `"${label}" points to "${r.to || '(none)'}" which doesn't exist. Pick a valid target entity.`,
+        message: translate(language, 'validation.missingTarget', {
+          label,
+          to: r.to || '(none)',
+        }),
         relationshipId: r.id,
       });
     }
@@ -100,19 +150,27 @@ export function validateOntology(ontology: Ontology): ValidationError[] {
 }
 
 // Designer drafts allow unnamed properties while editing; generated definitions do not.
-export function validateGeneratedOntology(ontology: Ontology): ValidationError[] {
-  const errors = validateOntology(ontology);
+export function validateGeneratedOntology(
+  ontology: Ontology,
+  language: LanguageId = 'en',
+): ValidationError[] {
+  const errors = validateOntology(ontology, language);
   for (const entity of ontology.entityTypes) {
     const propertyNames = new Set<string>();
     for (const property of entity.properties) {
       if (!property.name) {
         errors.push({
-          message: `Property name on "${entity.name}" must not be empty.`,
+          message: translate(language, 'validation.generated.emptyProperty', {
+            entity: entity.name,
+          }),
           entityId: entity.id,
         });
       } else if (propertyNames.has(property.name)) {
         errors.push({
-          message: `Property "${property.name}" is repeated on "${entity.name}". Property names must be unique within an entity.`,
+          message: translate(language, 'validation.generated.duplicateProperty', {
+            property: property.name,
+            entity: entity.name,
+          }),
           entityId: entity.id,
         });
       }

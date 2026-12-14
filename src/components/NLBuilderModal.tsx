@@ -19,6 +19,15 @@ import {
   type OntologySchemaIssue,
 } from '../lib/ontologySchema';
 import { translate, useTranslation } from '../i18n';
+import type { LanguageId } from '../i18n/types';
+
+/** Errors carrying a message that is already user-facing and localized. */
+class BuilderUserFacingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BuilderUserFacingError';
+  }
+}
 
 // Web Speech API types
 interface SpeechRecognitionEvent extends Event {
@@ -86,34 +95,44 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function formatErrors(
-  prefix: string,
+  prefixKey: 'nlBuilder.invalidStructure' | 'nlBuilder.validationFailed',
   errors: readonly (ValidationError | OntologySchemaIssue)[],
+  language: LanguageId,
 ): string {
   const shown = errors.slice(0, MAX_DISPLAYED_VALIDATION_ERRORS).map((e) => `• ${e.message}`);
   const remaining = errors.length - shown.length;
-  const suffix = remaining > 0 ? `\n…and ${remaining} more` : '';
-  return `${prefix}:\n${shown.join('\n')}${suffix}`;
+  const suffix = remaining > 0
+    ? `\n${translate(language, 'nlBuilder.andMore', { count: remaining })}`
+    : '';
+  return `${translate(language, prefixKey)}:\n${shown.join('\n')}${suffix}`;
 }
 
-function parseBuilderOntology(value: unknown): Ontology {
+function parseBuilderOntology(
+  value: unknown,
+  language: LanguageId,
+): Ontology {
   const result = parseOntologyValue(value, {
     defaultEntityColors: DEFAULT_ENTITY_COLORS,
   });
   if (!result.ontology) {
-    throw new Error(formatErrors(
-      'Ontology structure is invalid',
+    throw new BuilderUserFacingError(formatErrors(
+      'nlBuilder.invalidStructure',
       result.issues,
+      language,
     ));
   }
   return result.ontology;
 }
 
-function formatValidationErrors(errors: ValidationError[]): string {
-  return formatErrors('Generated ontology failed validation', errors);
+function formatValidationErrors(
+  errors: ValidationError[],
+  language: LanguageId,
+): string {
+  return formatErrors('nlBuilder.validationFailed', errors, language);
 }
 
 export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [description, setDescription] = useState('');
   const [step, setStep] = useState<Step>('input');
   const [generatedOntology, setGeneratedOntology] = useState<Ontology | null>(null);
@@ -156,7 +175,14 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
           signal: controller.signal,
         });
         if (requestVersion.current !== version) return;
-        if (response.status !== 200) throw new Error(generationRequestError(response.status));
+        if (response.status !== 200) {
+          throw new BuilderUserFacingError(
+            generationRequestError(
+              response.status,
+              useAppStore.getState().language,
+            ),
+          );
+        }
         const metadata = parseGenerationConnector(await response.json());
         if (requestVersion.current === version && !controller.signal.aborted) setConnector(metadata);
       } catch (err) {
@@ -164,9 +190,11 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
         const language = useAppStore.getState().language;
         setConnectorError(timedOut
           ? translate(language, 'nlBuilder.connectorTimedOut')
-          : err instanceof Error && err.message.startsWith('Generation')
+          : err instanceof BuilderUserFacingError
             ? err.message
-            : translate(language, 'nlBuilder.connectorLoadFailed'));
+            : err instanceof Error && err.message.startsWith('Generation connector configuration')
+              ? translate(language, 'nlBuilder.connectorConfigInvalid')
+              : translate(language, 'nlBuilder.connectorLoadFailed'));
       } finally {
         clearTimeout(timeout);
       }
@@ -219,7 +247,7 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
       const recognition = new SpeechRecognitionAPI();
       recognition.continuous = false; // Use non-continuous mode and restart manually
       recognition.interimResults = false; // Only get final results
-      recognition.lang = 'en-US';
+      recognition.lang = language === 'zh' ? 'zh-CN' : 'en-US';
 
       recognition.onresult = (event: SpeechRecognitionEvent) => {
         if (!shouldKeepListeningRef.current) return;
@@ -348,13 +376,18 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
         if (response.status === 409) {
           setConnector(null);
           setConsent(false);
-          throw new Error('The generation connector changed. Reload the connector and consent again before generating.');
+          throw new BuilderUserFacingError(t('nlBuilder.connectorChanged'));
         }
         if ([401, 403, 404, 503].includes(response.status)) {
           setConnector(null);
           setConsent(false);
         }
-        throw new Error(generationRequestError(response.status));
+        throw new BuilderUserFacingError(
+          generationRequestError(
+            response.status,
+            useAppStore.getState().language,
+          ),
+        );
       }
       
       const data: unknown = await response.json();
@@ -362,15 +395,22 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
       if (!isRecord(data) || !matchesGenerationConnector(data.connector, connector)) {
         setConnector(null);
         setConsent(false);
-        throw new Error('Generation connector verification failed. Reload the connector and consent again.');
+        throw new BuilderUserFacingError(t('nlBuilder.connectorVerifyFailed'));
       }
+      const language = useAppStore.getState().language;
       const ontology = parseBuilderOntology(
         isRecord(data) ? data.ontology : undefined,
+        language,
       );
       
-      const validationErrors = validateGeneratedOntology(ontology);
+      const validationErrors = validateGeneratedOntology(
+        ontology,
+        language,
+      );
       if (validationErrors.length > 0) {
-        throw new Error(formatValidationErrors(validationErrors));
+        throw new BuilderUserFacingError(
+          formatValidationErrors(validationErrors, language),
+        );
       }
 
       setGeneratedOntology(ontology);
@@ -380,10 +420,11 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
       if (requestVersion.current !== version || (controller.signal.aborted && !timedOut)) return;
       setError(timedOut
         ? t('nlBuilder.timedOut')
-        : err instanceof Error && (err.message.startsWith('Generation')
-          || err.message.startsWith('The generation')
-          || err.message.startsWith('Ontology')
-          || err.message.startsWith('Generated ontology'))
+        : err instanceof BuilderUserFacingError
+          || (err instanceof Error && (err.message.startsWith('Generation')
+            || err.message.startsWith('The generation')
+            || err.message.startsWith('Ontology')
+            || err.message.startsWith('Generated ontology')))
           ? err.message
           : t('nlBuilder.generateFailed'));
       setStep('error');
@@ -399,10 +440,14 @@ export function NLBuilderModal({ onClose }: NLBuilderModalProps) {
       const candidate: unknown = editMode
         ? JSON.parse(editedJson)
         : generatedOntology;
-      const ontologyToApply = parseBuilderOntology(candidate);
-      const validationErrors = validateGeneratedOntology(ontologyToApply);
+      const language = useAppStore.getState().language;
+      const ontologyToApply = parseBuilderOntology(candidate, language);
+      const validationErrors = validateGeneratedOntology(
+        ontologyToApply,
+        language,
+      );
       if (validationErrors.length > 0) {
-        setError(formatValidationErrors(validationErrors));
+        setError(formatValidationErrors(validationErrors, language));
         return;
       }
       loadOntology(ontologyToApply);

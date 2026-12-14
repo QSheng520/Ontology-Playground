@@ -61,4 +61,22 @@ describe('strict generation property validation', () => {
     expect(validateGeneratedOntology(value)).toEqual([]);
     expect(value).toEqual(before);
   });
+
+  it('localizes validation messages without changing English output', () => {
+    const value = ontology([identifier, { name: '', type: 'string' }]);
+    expect(validateGeneratedOntology(value)).toContainEqual({
+      entityId: 'item',
+      message: 'Property name on "Item" must not be empty.',
+    });
+    expect(validateGeneratedOntology(value, 'zh')).toContainEqual({
+      entityId: 'item',
+      message: '“Item”上的属性名称不能为空。',
+    });
+
+    const invalidName = ontology([{ ...identifier, name: '-bad' }]);
+    expect(validateOntology(invalidName, 'zh')).toContainEqual({
+      entityId: 'item',
+      message: '属性名称“-bad”必须以字母或数字开头。',
+    });
+  });
 });
