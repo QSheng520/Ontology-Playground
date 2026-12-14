@@ -144,6 +144,27 @@ describe('source-backed RDF editing', () => {
         expect(after.mutationError).toMatch(/XML-forbidden character/);
       }
 
+      const localized = await createImportedRdfDocument(
+        new TextEncoder().encode(rdf),
+        { name: 'localized-literal.rdf' },
+      );
+      useDesignerStore.getState().loadDraft(
+        localized.ontology,
+        localized.document,
+      );
+      useAppStore.getState().setLanguage('zh');
+      try {
+        useDesignerStore.getState().updateEntity(
+          'room',
+          { name: 'Bad\u0001Value' },
+        );
+        expect(useDesignerStore.getState().mutationError).toBe(
+          '编辑后的 RDF 字面量包含 XML 禁止的字符 U+0001。',
+        );
+      } finally {
+        useAppStore.getState().setLanguage('en');
+      }
+
       const loaded = await createImportedRdfDocument(
         new TextEncoder().encode(rdf),
         { name: 'valid-literal.rdf' },

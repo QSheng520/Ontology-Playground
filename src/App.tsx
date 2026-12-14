@@ -111,10 +111,12 @@ function App() {
         })
         .catch((error) => {
           if (!cancelled) {
+            console.error(error);
+            const language = useAppStore.getState().language;
             setToast({
-              message: error instanceof Error
+              message: error instanceof Error && language === 'en'
                 ? error.message
-                : translate(useAppStore.getState().language, 'error.loadCatalogue'),
+                : translate(language, 'error.loadCatalogue'),
               icon: '!',
             });
             navigate({ page: 'catalogue' });
@@ -131,7 +133,7 @@ function App() {
   useEffect(() => {
     if (route.page === 'share' && route.data) {
       let cancelled = false;
-      decodeSharePayload(route.data)
+      decodeSharePayload(route.data, useAppStore.getState().language)
         .then(({ ontology, bindings }) => {
           if (!cancelled) loadOntology(ontology, bindings);
         })

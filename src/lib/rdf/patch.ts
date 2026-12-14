@@ -8,14 +8,30 @@ import type {
   ReadyRdfDocument,
 } from '../../types/rdfDocument';
 import {
-  assertXml10Compatible,
   cloneRdfQuad,
   materializeRdfPatches,
   rdfQuadKey,
 } from './dataset';
+import { translate } from '../../i18n/translate';
+import type { LanguageId } from '../../i18n/types';
 
 const RDFS_SUBCLASS_OF =
   'http://www.w3.org/2000/01/rdf-schema#subClassOf';
+
+function xmlForbiddenCodePoint(value: string): number | null {
+  for (const character of value) {
+    const codePoint = character.codePointAt(0)!;
+    const isAllowed =
+      codePoint === 0x09
+      || codePoint === 0x0a
+      || codePoint === 0x0d
+      || (codePoint >= 0x20 && codePoint <= 0xd7ff)
+      || (codePoint >= 0xe000 && codePoint <= 0xfffd)
+      || (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+    if (!isAllowed) return codePoint;
+  }
+  return null;
+}
 
 function appendPatch(
   document: ReadyRdfDocument,
@@ -123,9 +139,16 @@ export function applyLiteralEdit(
   oldValue: string,
   newValue: string,
   description: string,
+  language: LanguageId = 'en',
 ): ReadyRdfDocument {
   if (oldValue === newValue) return document;
-  assertXml10Compatible(newValue, 'Edited RDF literal');
+  const forbidden = xmlForbiddenCodePoint(newValue);
+  if (forbidden !== null) {
+    throw new Error(translate(language, 'rdf.xmlForbidden', {
+      context: translate(language, 'rdf.editedLiteral'),
+      code: forbidden.toString(16).toUpperCase().padStart(4, '0'),
+    }));
+  }
   const current = materializeRdfPatches(
     document.originalQuads,
     document.patches,
@@ -140,18 +163,12 @@ export function applyLiteralEdit(
       && quad.object.value === oldValue
     );
     if (lexicalMatches.length > 1) {
-      throw new Error(
-        'This visual value maps to multiple RDF literals and is ambiguous.',
-      );
+      throw new Error(translate(language, 'rdf.patch.ambiguousLiteral'));
     }
-    throw new Error(
-      'This visual value is not backed by one editable RDF literal.',
-    );
+    throw new Error(translate(language, 'rdf.patch.notOneLiteral'));
   }
   if (mapping.object.value !== oldValue) {
-    throw new Error(
-      'This visual value is not backed by one editable RDF literal.',
-    );
+    throw new Error(translate(language, 'rdf.patch.notOneLiteral'));
   }
   const currentByKey = new Map(
     current.map((quad) => [rdfQuadKey(quad), quad]),
@@ -159,14 +176,12 @@ export function applyLiteralEdit(
   const expected = mappedLiteralQuad(target, predicateIri, mapping);
   const matched = currentByKey.get(rdfQuadKey(expected));
   if (!matched) {
-    throw new Error(
-      'The exactly mapped RDF literal is no longer present.',
-    );
+    throw new Error(translate(language, 'rdf.patch.literalMissing'));
   }
   const removal = cloneRdfQuad(matched);
   const addition = cloneRdfQuad(removal);
   if (addition.object.termType !== 'Literal') {
-    throw new Error('The mapped RDF statement is not a literal.');
+    throw new Error(translate(language, 'rdf.patch.notLiteral'));
   }
   addition.object.value = newValue;
 
@@ -204,6 +219,7 @@ export function applySubclassEdit(
   newChild: RdfNamedNode,
   newParent: RdfNamedNode,
   description: string,
+  language: LanguageId = 'en',
 ): ReadyRdfDocument {
   const current = new Map(
     materializeRdfPatches(
@@ -214,16 +230,12 @@ export function applySubclassEdit(
   const oldQuad = subclassQuad(oldChild, oldParent);
   const existing = current.get(rdfQuadKey(oldQuad));
   if (!existing) {
-    throw new Error(
-      'The subclass edge is no longer backed by the expected RDF statement.',
-    );
+    throw new Error(translate(language, 'rdf.patch.subclassMissing'));
   }
   const newQuad = subclassQuad(newChild, newParent);
   if (rdfQuadKey(oldQuad) === rdfQuadKey(newQuad)) return document;
   if (current.has(rdfQuadKey(newQuad))) {
-    throw new Error(
-      'That direct subclass statement already exists.',
-    );
+    throw new Error(translate(language, 'rdf.patch.subclassExists'));
   }
 
   return appendPatch(document, {
@@ -239,6 +251,7 @@ export function applySubclassRemoval(
   child: RdfNamedNode,
   parent: RdfNamedNode,
   description: string,
+  language: LanguageId = 'en',
 ): ReadyRdfDocument {
   const current = new Map(
     materializeRdfPatches(
@@ -249,9 +262,7 @@ export function applySubclassRemoval(
   const expected = subclassQuad(child, parent);
   const existing = current.get(rdfQuadKey(expected));
   if (!existing) {
-    throw new Error(
-      'The subclass edge is no longer backed by the expected RDF statement.',
-    );
+    throw new Error(translate(language, 'rdf.patch.subclassMissing'));
   }
   return appendPatch(document, {
     id: patchId(document),

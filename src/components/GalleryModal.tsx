@@ -29,6 +29,7 @@ import type {
 } from '../types/catalogue';
 import { CATEGORY_COLORS, CATEGORY_LABELS } from '../types/catalogue';
 import { useTranslation } from '../i18n/useTranslation';
+import { translate } from '../i18n/translate';
 import type { TranslationKey } from '../i18n/types';
 
 interface GalleryModalProps {
@@ -106,7 +107,13 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : String(err));
+          console.error(err);
+          const language = useAppStore.getState().language;
+          setError(
+            err instanceof Error && language === 'en'
+              ? err.message
+              : translate(language, 'gallery.loadFailed'),
+          );
           setLoading(false);
         }
       });
@@ -190,9 +197,11 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
         mountedRef.current
         && actionId === latestActionRef.current
       ) {
+        console.error(loadError);
         setPayloadErrors((current) => ({
           ...current,
           [entry.id]: loadError instanceof Error
+            && useAppStore.getState().language === 'en'
             ? loadError.message
             : t('gallery.loadPayloadFailed'),
         }));
@@ -278,9 +287,11 @@ export function GalleryModal({ onClose }: GalleryModalProps) {
         mountedRef.current
         && actionId === latestActionRef.current
       ) {
+        console.error(sourceError);
         setSourceErrors((current) => ({
           ...current,
           [entry.id]: sourceError instanceof Error
+            && useAppStore.getState().language === 'en'
             ? sourceError.message
             : t('gallery.loadSourceFailed'),
         }));

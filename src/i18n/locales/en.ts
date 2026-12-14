@@ -765,6 +765,19 @@ export const en = {
   'designer.mutation.action.addRelationshipAttribute': 'Adding a relationship attribute',
   'designer.mutation.action.editRelationshipAttribute': 'Editing a relationship attribute',
   'designer.mutation.action.deleteRelationshipAttribute': 'Deleting a relationship attribute',
+  'share.invalidEncoding': 'Invalid share payload: invalid encoding',
+  'share.decompressionFailed': 'Invalid share payload: decompression failed',
+  'share.invalidJson': 'Invalid share payload: malformed JSON',
+  'share.missingOntology': 'Invalid share payload: missing ontology structure',
+  'rdf.editedLiteral': 'Edited RDF literal',
+  'rdf.xmlForbidden': '{{context}} contains XML-forbidden character U+{{code}}.',
+  'rdf.patch.ambiguousLiteral': 'This visual value maps to multiple RDF literals and is ambiguous.',
+  'rdf.patch.notOneLiteral': 'This visual value is not backed by one editable RDF literal.',
+  'rdf.patch.literalMissing': 'The exactly mapped RDF literal is no longer present.',
+  'rdf.patch.notLiteral': 'The mapped RDF statement is not a literal.',
+  'rdf.patch.subclassMissing': 'The subclass edge is no longer backed by the expected RDF statement.',
+  'rdf.patch.subclassExists': 'That direct subclass statement already exists.',
+  'gallery.loadFailed': 'Failed to load the catalogue',
 } as const;
 
 export type TranslationKey = keyof typeof en;

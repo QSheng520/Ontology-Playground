@@ -313,6 +313,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
           s.ontology.name,
           name,
           'Edit ontology label',
+          useAppStore.getState().language,
         );
         return {
           ...historyPush(s),
@@ -352,6 +353,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
           s.ontology.description,
           description,
           'Edit ontology comment',
+          useAppStore.getState().language,
         );
         return {
           ...historyPush(s),
@@ -440,6 +442,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
           entity[field],
           nextValue,
           `Edit ${entity.name} ${field}`,
+          useAppStore.getState().language,
         );
         return {
           ...historyPush(s),
@@ -640,6 +643,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
             newChild,
             newParent,
             'Edit subclass edge',
+            useAppStore.getState().language,
           );
         } else {
           if (
@@ -669,6 +673,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
             oldValue,
             newValue,
             `Edit ${relationship.name} ${field}`,
+            useAppStore.getState().language,
           );
         }
         const ontology = mapping.kind === 'association'
@@ -733,6 +738,7 @@ export const useDesignerStore = create<DesignerState>((set, get) => ({
               child,
               parent,
               'Delete subclass edge',
+              useAppStore.getState().language,
             ),
             selectedRelationshipId:
               s.selectedRelationshipId === id

@@ -8,6 +8,8 @@
  */
 
 import type { Ontology, DataBinding } from '../data/ontology';
+import { translate } from '../i18n/translate';
+import type { LanguageId } from '../i18n/types';
 
 interface SharePayload {
   ontology: Ontology;
@@ -74,8 +76,16 @@ export async function encodeSharePayload(ontology: Ontology, bindings: DataBindi
  * Decode a base64url string back into an ontology + bindings.
  * Throws on invalid or corrupted data.
  */
-export async function decodeSharePayload(encoded: string): Promise<SharePayload> {
-  const compressed = base64urlToUint8(encoded);
+export async function decodeSharePayload(
+  encoded: string,
+  language: LanguageId = 'en',
+): Promise<SharePayload> {
+  let compressed: Uint8Array;
+  try {
+    compressed = base64urlToUint8(encoded);
+  } catch {
+    throw new Error(translate(language, 'share.invalidEncoding'));
+  }
 
   const ds = new DecompressionStream('deflate');
   const writer = ds.writable.getWriter();
@@ -96,7 +106,7 @@ export async function decodeSharePayload(encoded: string): Promise<SharePayload>
   } catch {
     // Swallow stream errors (corrupt data) — we'll throw our own below
     await writePromise; // drain the write promise to avoid unhandled rejection
-    throw new Error('Invalid share payload: decompression failed');
+    throw new Error(translate(language, 'share.decompressionFailed'));
   }
   await writePromise;
 
@@ -109,7 +119,12 @@ export async function decodeSharePayload(encoded: string): Promise<SharePayload>
   }
 
   const json = new TextDecoder().decode(decompressed);
-  const payload = JSON.parse(json) as SharePayload;
+  let payload: SharePayload;
+  try {
+    payload = JSON.parse(json) as SharePayload;
+  } catch {
+    throw new Error(translate(language, 'share.invalidJson'));
+  }
 
   // Basic shape validation
   if (
@@ -118,7 +133,7 @@ export async function decodeSharePayload(encoded: string): Promise<SharePayload>
     !Array.isArray(payload.ontology.entityTypes) ||
     !Array.isArray(payload.ontology.relationships)
   ) {
-    throw new Error('Invalid share payload: missing ontology structure');
+    throw new Error(translate(language, 'share.missingOntology'));
   }
 
   return payload;

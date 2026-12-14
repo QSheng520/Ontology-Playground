@@ -139,6 +139,17 @@ describe('shareCodec – security', () => {
     await expect(decodeSharePayload(encoded)).rejects.toThrow('Invalid share payload');
   });
 
+  it('localizes decode failures when Chinese is requested', async () => {
+    await expect(decodeSharePayload('%%%', 'zh')).rejects.toThrow(
+      '分享链接无效：编码无法识别。',
+    );
+
+    const encoded = await compressPayload({ ontology: null, bindings: [] });
+    await expect(decodeSharePayload(encoded, 'zh')).rejects.toThrow(
+      '分享链接无效：缺少本体结构。',
+    );
+  });
+
   // --- XSS via entity/property names ---
 
   it('XSS in entity name is treated as plain data, not executed', async () => {
