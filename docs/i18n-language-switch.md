@@ -233,7 +233,7 @@ const { t } = useTranslation();
 
 按 `AGENTS.md` 约定执行：
 
-1. **分支**：`git checkout -b feature/i18n-language-switch`
+1. **分支**：在 `main-lang-cn` 分支上工作（本地已创建并切换，与 `main` 同步）；如从其他分支开始，先 `git checkout main-lang-cn`
 2. **提交拆分**（conventional commits，每个提交前 `npx tsc --noEmit` + `npm run build` 通过）：
    - `feat(i18n): add language state and translation infrastructure` —— store + `src/i18n/` + 单测
    - `feat(i18n): add language switcher to header` —— Header 按钮 + CSS
