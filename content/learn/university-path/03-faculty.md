@@ -4,6 +4,7 @@ slug: faculty
 description: "Add Professor to track who teaches what — connecting faculty to courses and students through teaching assignments."
 order: 3
 embed: official/university-step-2
+reviewStatus: under-human-review
 ---
 
 ## Adding faculty

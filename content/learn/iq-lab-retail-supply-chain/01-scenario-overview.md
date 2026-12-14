@@ -3,6 +3,7 @@ title: Scenario Overview
 slug: scenario-overview
 description: Meet the retail supply chain scenario — why ontologies matter for multi-system retail data, and what we'll build in this lab.
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The problem

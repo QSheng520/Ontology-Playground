@@ -10,6 +10,7 @@ import {
 } from '../lib/rdf/document';
 import { Palette, Check, Database, Trophy, HelpCircle, FileJson, LayoutGrid, Sparkles, FileText, Share2, PenTool, BookOpen, Menu, X, Download, Info } from 'lucide-react';
 import { useTranslation } from '../i18n/useTranslation';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface HeaderProps {
   onAboutClick: () => void;
@@ -33,8 +34,6 @@ export function Header({ onAboutClick, onHelpClick, onDataSourcesClick, onImport
     currentCatalogueEntry,
     dataBindings,
     rdfDocument,
-    language,
-    setLanguage,
   } = useAppStore();
   const { t } = useTranslation();
   const route = useRoute();
@@ -295,26 +294,7 @@ export function Header({ onAboutClick, onHelpClick, onDataSourcesClick, onImport
         <button className="icon-btn" onClick={onDataSourcesClick} data-tooltip={t('header.dataSources')} aria-label={t('header.dataSources')}>
           <Database size={20} />
         </button>
-        <div className="lang-switch" role="group" aria-label={t('header.language')}>
-          <button
-            type="button"
-            className={`lang-option${language === 'en' ? ' active' : ''}`}
-            onClick={() => setLanguage('en')}
-            aria-pressed={language === 'en'}
-            lang="en"
-          >
-            EN
-          </button>
-          <button
-            type="button"
-            className={`lang-option${language === 'zh' ? ' active' : ''}`}
-            onClick={() => setLanguage('zh')}
-            aria-pressed={language === 'zh'}
-            lang="zh-CN"
-          >
-            中文
-          </button>
-        </div>
+        <LanguageSwitcher />
         <div className="theme-picker" ref={themeMenuRef}>
           <button
             className="icon-btn"
@@ -401,26 +381,7 @@ export function Header({ onAboutClick, onHelpClick, onDataSourcesClick, onImport
               <Database size={18} /> {t('header.dataSources')}
             </button>
             <div className="mobile-menu-themes">
-              <div className="lang-switch mobile-lang-switch" role="group" aria-label={t('header.language')}>
-                <button
-                  type="button"
-                  className={`lang-option${language === 'en' ? ' active' : ''}`}
-                  onClick={() => setLanguage('en')}
-                  aria-pressed={language === 'en'}
-                  lang="en"
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  className={`lang-option${language === 'zh' ? ' active' : ''}`}
-                  onClick={() => setLanguage('zh')}
-                  aria-pressed={language === 'zh'}
-                  lang="zh-CN"
-                >
-                  中文
-                </button>
-              </div>
+              <LanguageSwitcher className="mobile-lang-switch" />
               {THEME_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}

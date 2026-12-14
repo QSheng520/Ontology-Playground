@@ -4,6 +4,7 @@ slug: complete-banking
 description: "Add Loan and Investment to complete the banking ontology — connecting credit products and portfolio holdings."
 order: 4
 embed: official/finance-step-3
+reviewStatus: under-human-review
 ---
 
 ## Financial products

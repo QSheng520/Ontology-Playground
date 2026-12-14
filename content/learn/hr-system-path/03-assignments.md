@@ -3,6 +3,7 @@ title: "Assignments"
 slug: assignments
 description: "Add Assignment as a junction entity to model staffing history across employees, departments, and positions."
 order: 3
+reviewStatus: under-human-review
 ---
 
 ## The staffing history problem

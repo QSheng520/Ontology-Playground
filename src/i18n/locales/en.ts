@@ -698,6 +698,8 @@ export const en = {
   'learn.before': 'Before',
   'learn.after': 'After',
   'learn.toggleFullscreen': 'Toggle fullscreen',
+  'learn.fallbackEnglish': 'English original',
+  'learn.fallbackEnglishHelp': 'This article is not available in Simplified Chinese yet.',
   'nlBuilder.connectorConfigInvalid': 'Generation connector configuration is invalid. Contact your administrator.',
   'nlBuilder.authFailed': 'Generation authorization failed. Sign in through the protected gateway and reload the connector.',
   'nlBuilder.connectorUnavailable': 'Generation connector is unavailable or not configured. Contact your administrator.',

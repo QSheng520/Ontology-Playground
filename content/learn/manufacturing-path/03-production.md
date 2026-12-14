@@ -4,6 +4,7 @@ slug: production
 description: "Add Work-Order and Part to track what's being produced — connecting machines to their manufacturing output."
 order: 3
 embed: official/manufacturing-step-2
+reviewStatus: under-human-review
 ---
 
 ## From monitoring to producing

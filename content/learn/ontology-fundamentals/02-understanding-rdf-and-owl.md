@@ -4,6 +4,7 @@ slug: understanding-rdf-and-owl
 description: Learn how ontologies are represented in RDF/OWL — the standard language for describing classes, properties, and relationships on the semantic web.
 order: 2
 embed: official/ecommerce
+reviewStatus: under-human-review
 ---
 
 ## What is RDF?

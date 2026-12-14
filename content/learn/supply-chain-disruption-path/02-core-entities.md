@@ -3,6 +3,7 @@ title: "Core Entities & Properties"
 slug: core-entities
 description: "Learn the 7 entity types and 40 properties that model supply chain disruptions, from suppliers and components to risk assessments and mitigation actions."
 order: 2
+reviewStatus: under-human-review
 ---
 
 ## The 7 entity types

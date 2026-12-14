@@ -3,6 +3,7 @@ title: "Mitigation Execution & Automation"
 slug: mitigation-execution
 description: "Transform your ontology into operational action — how to use it with Fabric IQ agents, real-time dashboards, and automation to reduce disruption impact from days to minutes."
 order: 4
+reviewStatus: under-human-review
 ---
 
 ## From model to action

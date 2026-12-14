@@ -4,6 +4,7 @@ slug: fulfillment-and-logistics
 description: Add Shipment, Carrier, and Warehouse to model the delivery pipeline — how orders move from warehouse to customer.
 order: 5
 embed: official/iq-lab-retail-step-4
+reviewStatus: under-human-review
 ---
 
 ## The delivery pipeline

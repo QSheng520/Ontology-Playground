@@ -3,6 +3,7 @@ title: "Scenario Overview"
 slug: scenario-overview
 description: "Meet the University System — an academic institution that needs an ontology to connect students, courses, faculty, and departments."
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The scenario

@@ -4,6 +4,7 @@ slug: transactions
 description: "Add Transaction records to track every debit, credit, and transfer on an account."
 order: 3
 embed: official/finance-step-2
+reviewStatus: under-human-review
 ---
 
 ## Tracking activity

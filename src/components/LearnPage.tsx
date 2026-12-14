@@ -7,8 +7,9 @@ import { isValidCatalogueId } from '../lib/catalogueId';
 import type { Route } from '../lib/router';
 import type { LearnManifest, LearnCourse, LearnArticle } from '../types/learn';
 import { loadCatalogueEntry } from '../lib/catalogue';
-import { useTranslation } from '../i18n';
-import type { TranslateFn } from '../i18n/types';
+import { resolveLocalized, useTranslation } from '../i18n';
+import type { LanguageId, TranslateFn } from '../i18n/types';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import type { Core as CytoscapeCore, StylesheetCSS, LayoutOptions } from 'cytoscape';
 
 interface LearnPageProps {
@@ -16,7 +17,7 @@ interface LearnPageProps {
 }
 
 export function LearnPage({ route }: LearnPageProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { darkMode, toggleDarkMode, theme } = useAppStore();
   const [manifest, setManifest] = useState<LearnManifest | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,9 +64,12 @@ export function LearnPage({ route }: LearnPageProps) {
 
   // Determine back button behavior
   let backLabel: string;
+  let backLang: 'en' | undefined;
   let backAction: () => void;
   if (article && course) {
-    backLabel = course.title;
+    const courseTitle = resolveLocalized(course.title, language);
+    backLabel = courseTitle.value;
+    backLang = courseTitle.fallback ? 'en' : undefined;
     backAction = () => navigate({ page: 'learn', courseSlug: course.slug });
   } else if (course) {
     backLabel = t('learn.allCourses');
@@ -84,15 +88,18 @@ export function LearnPage({ route }: LearnPageProps) {
           title={t('learn.backTo', { label: backLabel })}
         >
           <ArrowLeft size={20} />
-          <span>{backLabel}</span>
+          <span lang={backLang}>{backLabel}</span>
         </button>
         <button className="learn-header-title" onClick={() => navigate({ page: 'learn' })}>
           <BookOpen size={20} />
           <span>{t('learn.title')}</span>
         </button>
-        <button className="icon-btn" onClick={toggleDarkMode} title={t('learn.toggleTheme')} aria-label={t('learn.toggleTheme')}>
-          {darkMode ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
+        <div className="learn-header-actions">
+          <LanguageSwitcher />
+          <button className="icon-btn" onClick={toggleDarkMode} title={t('learn.toggleTheme')} aria-label={t('learn.toggleTheme')}>
+            {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+        </div>
       </header>
 
       {article && course ? (
@@ -111,7 +118,7 @@ export function LearnPage({ route }: LearnPageProps) {
 // -------------------------------------------------------------------
 
 function CourseCatalogue({ courses }: { courses: LearnCourse[] }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const orderedCourses = useMemo(() => {
     const pinnedSlug = 'ontology-fundamentals';
     return [...courses].sort((a, b) => {
@@ -127,31 +134,35 @@ function CourseCatalogue({ courses }: { courses: LearnCourse[] }) {
         <p>{t('learn.hero')}</p>
       </div>
       <div className="learn-card-grid">
-        {orderedCourses.map((c) => (
-          <button
-            key={c.slug}
-            className="learn-card"
-            onClick={() => navigate({ page: 'learn', courseSlug: c.slug })}
-          >
-            <div className="learn-card-header">
-              <span className="learn-card-icon">{c.icon}</span>
-              <span className={`learn-card-badge learn-card-badge--${c.type}`}>
-                {c.type === 'lab' ? <FlaskConical size={12} /> : <GraduationCap size={12} />}
-                {c.type === 'lab' ? t('learn.lab') : t('learn.path')}
+        {orderedCourses.map((c) => {
+          const title = resolveLocalized(c.title, language);
+          const description = resolveLocalized(c.description, language);
+          return (
+            <button
+              key={c.slug}
+              className="learn-card"
+              onClick={() => navigate({ page: 'learn', courseSlug: c.slug })}
+            >
+              <div className="learn-card-header">
+                <span className="learn-card-icon">{c.icon}</span>
+                <span className={`learn-card-badge learn-card-badge--${c.type}`}>
+                  {c.type === 'lab' ? <FlaskConical size={12} /> : <GraduationCap size={12} />}
+                  {c.type === 'lab' ? t('learn.lab') : t('learn.path')}
+                </span>
+              </div>
+              <h2 lang={title.fallback ? 'en' : undefined}>{title.value}</h2>
+              <p lang={description.fallback ? 'en' : undefined}>{description.value}</p>
+              <span className="learn-card-meta">
+                {c.type === 'lab'
+                  ? t(c.articles.length === 1 ? 'learn.stepCountOne' : 'learn.stepCountOther', { count: c.articles.length })
+                  : t(c.articles.length === 1 ? 'learn.articleCountOne' : 'learn.articleCountOther', { count: c.articles.length })}
               </span>
-            </div>
-            <h2>{c.title}</h2>
-            <p>{c.description}</p>
-            <span className="learn-card-meta">
-              {c.type === 'lab'
-                ? t(c.articles.length === 1 ? 'learn.stepCountOne' : 'learn.stepCountOther', { count: c.articles.length })
-                : t(c.articles.length === 1 ? 'learn.articleCountOne' : 'learn.articleCountOther', { count: c.articles.length })}
-            </span>
-            <span className="learn-card-cta">
-              {c.type === 'lab' ? t('learn.startLab') : t('learn.startLearning')} <ChevronRight size={16} />
-            </span>
-          </button>
-        ))}
+              <span className="learn-card-cta">
+                {c.type === 'lab' ? t('learn.startLab') : t('learn.startLearning')} <ChevronRight size={16} />
+              </span>
+            </button>
+          );
+        })}
       </div>
       <AppFooter />
     </div>
@@ -159,7 +170,10 @@ function CourseCatalogue({ courses }: { courses: LearnCourse[] }) {
 }
 
 function CourseDetail({ course }: { course: LearnCourse }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const courseTitle = resolveLocalized(course.title, language);
+  const courseDescription = resolveLocalized(course.description, language);
+
   return (
     <div className="learn-index">
       <div className="learn-index-hero">
@@ -170,33 +184,37 @@ function CourseDetail({ course }: { course: LearnCourse }) {
             {course.type === 'lab' ? t('learn.lab') : t('learn.learningPath')}
           </span>
         </div>
-        <h1>{course.title}</h1>
-        <p>{course.description}</p>
+        <h1 lang={courseTitle.fallback ? 'en' : undefined}>{courseTitle.value}</h1>
+        <p lang={courseDescription.fallback ? 'en' : undefined}>{courseDescription.value}</p>
       </div>
       <div className="learn-card-grid">
-        {course.articles.map((a) => (
-          <button
-            key={a.slug}
-            className="learn-card"
-            onClick={() => navigate({ page: 'learn', courseSlug: course.slug, articleSlug: a.slug })}
-          >
-            <span className="learn-card-order">
-              {course.type === 'lab'
-                ? (a.order === 1
-                  ? t('learn.overview')
-                  : t('learn.stepNumber', { number: a.order - 1 }))
-                : a.order}
-            </span>
-            <h2>{a.title}</h2>
-            {a.reviewStatus === 'under-human-review' && (
-              <span className="learn-card-review-badge">{t('learn.underReview')}</span>
-            )}
-            <p>{a.description}</p>
-            <span className="learn-card-cta">
-              {course.type === 'lab' ? t('learn.openStep') : t('learn.readArticle')} <ChevronRight size={16} />
-            </span>
-          </button>
-        ))}
+        {course.articles.map((a) => {
+          const title = resolveLocalized(a.title, language);
+          const description = resolveLocalized(a.description, language);
+          return (
+            <button
+              key={a.slug}
+              className="learn-card"
+              onClick={() => navigate({ page: 'learn', courseSlug: course.slug, articleSlug: a.slug })}
+            >
+              <span className="learn-card-order">
+                {course.type === 'lab'
+                  ? (a.order === 1
+                    ? t('learn.overview')
+                    : t('learn.stepNumber', { number: a.order - 1 }))
+                  : a.order}
+              </span>
+              <h2 lang={title.fallback ? 'en' : undefined}>{title.value}</h2>
+              {a.reviewStatus === 'under-human-review' && (
+                <span className="learn-card-review-badge">{t('learn.underReview')}</span>
+              )}
+              <p lang={description.fallback ? 'en' : undefined}>{description.value}</p>
+              <span className="learn-card-cta">
+                {course.type === 'lab' ? t('learn.openStep') : t('learn.readArticle')} <ChevronRight size={16} />
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -240,7 +258,7 @@ function ArticleView({
   course: LearnCourse;
   darkMode: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
   // Auto-open presentation if URL has ?slide= param
   const [presenting, setPresenting] = useState(() => {
@@ -257,6 +275,11 @@ function ArticleView({
     [course.articles, article.order],
   );
 
+  const localizedTitle = resolveLocalized(article.title, language);
+  const localizedHtml = resolveLocalized(article.html, language);
+  const nextTitle = nextArticle ? resolveLocalized(nextArticle.title, language) : null;
+  const prevTitle = prevArticle ? resolveLocalized(prevArticle.title, language) : null;
+
   // Replace <ontology-embed> placeholders with live widgets
   useEffect(() => {
     if (!contentRef.current) return;
@@ -264,7 +287,7 @@ function ArticleView({
     for (const el of placeholders) {
       replaceEmbedPlaceholder(el, '400px', darkMode, t);
     }
-  }, [article.slug, darkMode, t]);
+  }, [article.slug, localizedHtml.value, darkMode, t]);
 
   // Hydrate embed slots with real ontology data
   useEffect(() => {
@@ -328,11 +351,16 @@ function ArticleView({
         });
     }
     return () => { cancelled = true; };
-  }, [article.slug, darkMode, t]);
+  }, [article.slug, localizedHtml.value, darkMode, t]);
 
   return (
     <div className="learn-article">
       <div className="learn-article-toolbar">
+        {language === 'zh' && localizedHtml.fallback && (
+          <span className="learn-fallback-badge" title={t('learn.fallbackEnglishHelp')}>
+            {t('learn.fallbackEnglish')}
+          </span>
+        )}
         <button
           className="learn-present-btn"
           onClick={() => setPresenting(true)}
@@ -342,7 +370,13 @@ function ArticleView({
           <span>{t('learn.present')}</span>
         </button>
       </div>
-      <ArticleContent article={article} contentRef={contentRef} />
+      <ArticleContent
+        title={localizedTitle.value}
+        html={localizedHtml.value}
+        fallback={localizedHtml.fallback}
+        language={language}
+        contentRef={contentRef}
+      />
       {presenting && (
         <PresentationMode
           article={article}
@@ -367,7 +401,7 @@ function ArticleView({
             <ArrowLeft size={16} />
             <div>
               <span className="learn-nav-label">{t('learn.previous')}</span>
-              <span className="learn-nav-title">{prevArticle.title}</span>
+              <span className="learn-nav-title" lang={prevTitle?.fallback ? 'en' : undefined}>{prevTitle?.value}</span>
             </div>
           </button>
         ) : (
@@ -380,7 +414,7 @@ function ArticleView({
           >
             <div>
               <span className="learn-nav-label">{t('learn.next')}</span>
-              <span className="learn-nav-title">{nextArticle.title}</span>
+              <span className="learn-nav-title" lang={nextTitle?.fallback ? 'en' : undefined}>{nextTitle?.value}</span>
             </div>
             <ChevronRight size={16} />
           </button>
@@ -395,20 +429,26 @@ function ArticleView({
 // -------------------------------------------------------------------
 
 function ArticleContent({
-  article,
+  title,
+  html,
+  fallback,
+  language,
   contentRef,
 }: {
-  article: LearnArticle;
+  title: string;
+  html: string;
+  fallback: boolean;
+  language: LanguageId;
   contentRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const segments = useMemo(() => splitArticleSegments(article.html), [article.html]);
+  const segments = useMemo(() => splitArticleSegments(html), [html]);
 
   return (
-    <article className="learn-article-content" ref={contentRef}>
-      <h1>{article.title}</h1>
+    <article className="learn-article-content" ref={contentRef} lang={fallback ? 'en' : undefined}>
+      <h1>{title}</h1>
       {segments.map((seg, i) =>
         seg.type === 'quiz' ? (
-          <QuizSlide quiz={seg.quiz} key={`quiz-${i}`} />
+          <QuizSlide quiz={seg.quiz} key={`quiz-${language}-${i}-${seg.quiz.question}`} />
         ) : (
           <div key={`content-${i}`} dangerouslySetInnerHTML={{ __html: seg.html }} />
         ),
@@ -441,7 +481,7 @@ export function QuizSlide({ quiz }: { quiz: QuizData }) {
   const { t } = useTranslation();
   const [answered, setAnswered] = useState<number | null>(null);
   const chose = answered !== null;
-  const isCorrect = chose && quiz.options[answered].correct;
+  const isCorrect = chose && quiz.options[answered]?.correct === true;
 
   return (
     <div className="quiz-block quiz-interactive">
@@ -610,9 +650,16 @@ function PresentationMode({
   prevArticle?: LearnArticle;
   courseSlug: string;
 }) {
-  const { t } = useTranslation();
-  const slides = useMemo(() => splitIntoSlides(article.html, article.title), [article.html, article.title]);
+  const { t, language } = useTranslation();
+  const localizedTitle = resolveLocalized(article.title, language);
+  const localizedHtml = resolveLocalized(article.html, language);
+  const slides = useMemo(
+    () => splitIntoSlides(localizedHtml.value, localizedTitle.value),
+    [localizedHtml.value, localizedTitle.value],
+  );
   const total = slides.length;
+  const nextTitle = nextArticle ? resolveLocalized(nextArticle.title, language) : null;
+  const prevTitle = prevArticle ? resolveLocalized(prevArticle.title, language) : null;
 
   // Read initial slide from URL (?slide=N, 1-based for humans)
   const [slideIndex, setSlideIndex] = useState(() => {
@@ -623,7 +670,12 @@ function PresentationMode({
     }
     return 0;
   });
-  const currentSlide = slides[slideIndex];
+  // Clamp when switching languages changes the number of slides.
+  useEffect(() => {
+    setSlideIndex((index) => (index > total - 1 ? Math.max(0, total - 1) : index));
+  }, [total]);
+  const activeIndex = Math.min(slideIndex, Math.max(total - 1, 0));
+  const currentSlide = slides[activeIndex];
   const [presenterDark, setPresenterDark] = useState(initialDarkMode);
   const slideRef = useRef<HTMLDivElement>(null);
 
@@ -631,24 +683,27 @@ function PresentationMode({
   useEffect(() => {
     const base = window.location.hash.replace(/[?&]slide=\d+/, '');
     const sep = base.includes('?') ? '&' : '?';
-    history.replaceState(null, '', `${base}${sep}slide=${slideIndex + 1}`);
-  }, [slideIndex]);
+    history.replaceState(null, '', `${base}${sep}slide=${activeIndex + 1}`);
+  }, [activeIndex]);
 
   const goNext = useCallback(() => {
-    if (slideIndex < total - 1) {
-      setSlideIndex(slideIndex + 1);
+    if (activeIndex < total - 1) {
+      setSlideIndex(activeIndex + 1);
     } else if (nextArticle) {
       window.location.hash = `#/learn/${courseSlug}/${nextArticle.slug}?slide=1`;
     }
-  }, [slideIndex, total, nextArticle, courseSlug]);
+  }, [activeIndex, total, nextArticle, courseSlug]);
   const goPrev = useCallback(() => {
-    if (slideIndex > 0) {
-      setSlideIndex(slideIndex - 1);
+    if (activeIndex > 0) {
+      setSlideIndex(activeIndex - 1);
     } else if (prevArticle) {
-      const prevSlideCount = splitIntoSlides(prevArticle.html, prevArticle.title).length;
+      const prevSlideCount = splitIntoSlides(
+        resolveLocalized(prevArticle.html, language).value,
+        resolveLocalized(prevArticle.title, language).value,
+      ).length;
       window.location.hash = `#/learn/${courseSlug}/${prevArticle.slug}?slide=${prevSlideCount}`;
     }
-  }, [slideIndex, prevArticle, courseSlug]);
+  }, [activeIndex, prevArticle, courseSlug, language]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -729,7 +784,7 @@ function PresentationMode({
         });
     }
     return () => { cancelled = true; };
-  }, [slideIndex, presenterDark, t]);
+  }, [activeIndex, localizedHtml.value, presenterDark, t]);
 
   return (
     <div className={`presentation-overlay ${presenterDark ? '' : 'light-theme'}`}>
@@ -751,9 +806,9 @@ function PresentationMode({
         <button
           className="presentation-nav presentation-nav--prev"
           onClick={goPrev}
-          disabled={slideIndex === 0 && !prevArticle}
-          aria-label={slideIndex === 0 && prevArticle
-            ? t('learn.previousNamed', { title: prevArticle.title })
+          disabled={activeIndex === 0 && !prevArticle}
+          aria-label={activeIndex === 0 && prevArticle
+            ? t('learn.previousNamed', { title: prevTitle?.value ?? '' })
             : t('learn.previousSlide')}
         >
           <ArrowLeft size={28} />
@@ -761,14 +816,19 @@ function PresentationMode({
 
         <div className="presentation-slide-wrapper">
           {currentSlide.type === 'quiz' ? (
-            <div className="presentation-slide learn-article-content" key={slideIndex}>
-              <QuizSlide quiz={currentSlide.quiz} key={`quiz-${slideIndex}`} />
+            <div
+              className="presentation-slide learn-article-content"
+              key={activeIndex}
+              lang={localizedHtml.fallback ? 'en' : undefined}
+            >
+              <QuizSlide quiz={currentSlide.quiz} key={`quiz-${language}-${activeIndex}-${currentSlide.quiz.question}`} />
             </div>
           ) : (
             <div
               ref={slideRef}
               className="presentation-slide learn-article-content"
-              key={slideIndex}
+              key={activeIndex}
+              lang={localizedHtml.fallback ? 'en' : undefined}
               dangerouslySetInnerHTML={{ __html: currentSlide.html }}
             />
           )}
@@ -777,9 +837,9 @@ function PresentationMode({
         <button
           className="presentation-nav presentation-nav--next"
           onClick={goNext}
-          disabled={slideIndex === total - 1 && !nextArticle}
-          aria-label={slideIndex === total - 1 && nextArticle
-            ? t('learn.nextNamed', { title: nextArticle.title })
+          disabled={activeIndex === total - 1 && !nextArticle}
+          aria-label={activeIndex === total - 1 && nextArticle
+            ? t('learn.nextNamed', { title: nextTitle?.value ?? '' })
             : t('learn.nextSlide')}
         >
           <ChevronRight size={28} />
@@ -790,16 +850,16 @@ function PresentationMode({
         <div className="presentation-progress">
           <div
             className="presentation-progress-bar"
-            style={{ width: `${((slideIndex + 1) / total) * 100}%` }}
+            style={{ width: `${((activeIndex + 1) / total) * 100}%` }}
           />
         </div>
         <span className="presentation-counter">
-          {slideIndex + 1} / {total}
-          {slideIndex === total - 1 && nextArticle && (
-            <span className="presentation-next-hint">{t('learn.nextHint', { title: nextArticle.title })}</span>
+          {activeIndex + 1} / {total}
+          {activeIndex === total - 1 && nextArticle && (
+            <span className="presentation-next-hint">{t('learn.nextHint', { title: nextTitle?.value ?? '' })}</span>
           )}
-          {slideIndex === 0 && prevArticle && (
-            <span className="presentation-next-hint">{t('learn.prevHint', { title: prevArticle.title })}</span>
+          {activeIndex === 0 && prevArticle && (
+            <span className="presentation-next-hint">{t('learn.prevHint', { title: prevTitle?.value ?? '' })}</span>
           )}
         </span>
       </div>

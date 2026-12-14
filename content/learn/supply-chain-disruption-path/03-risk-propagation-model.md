@@ -3,6 +3,7 @@ title: "Risk Propagation Model"
 slug: risk-propagation-model
 description: "Understand how disruptions cascade — the 7 relationships that model supplier impact → component risk → product exposure → mitigation action."
 order: 3
+reviewStatus: under-human-review
 ---
 
 ## The cascade: 7 relationships

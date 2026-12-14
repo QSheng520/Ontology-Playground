@@ -4,6 +4,7 @@ slug: customer-accounts
 description: "Define Customer and Account — the banking foundation — with ownership relationships and financial properties."
 order: 2
 embed: official/finance-step-1
+reviewStatus: under-human-review
 ---
 
 ## The banking foundation

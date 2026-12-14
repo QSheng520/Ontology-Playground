@@ -4,6 +4,7 @@ slug: building-your-first-ontology
 description: A step-by-step tutorial to create an ontology from scratch using the visual designer — add entities, define properties, connect with relationships, and export to RDF.
 order: 4
 embed: official/cosmic-coffee
+reviewStatus: under-human-review
 ---
 
 ## What we'll build

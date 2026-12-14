@@ -10,7 +10,10 @@ import { join } from 'node:path';
 
 interface LearnArticle {
   slug: string;
-  html: string;
+  html: {
+    en: string;
+    zh?: string;
+  };
 }
 interface LearnCourse {
   slug: string;
@@ -21,6 +24,11 @@ interface LearnManifest {
 }
 
 const manifestPath = join(__dirname, '../../public/learn.json');
+
+/** All localized HTML variants for an article (en first, then zh when present). */
+function htmlVariants(html: LearnArticle['html']): string[] {
+  return html.zh === undefined ? [html.en] : [html.en, html.zh];
+}
 
 describe('compile-learn quiz integration', () => {
   let manifest: LearnManifest;
@@ -36,8 +44,10 @@ describe('compile-learn quiz integration', () => {
     let count = 0;
     for (const course of manifest.courses) {
       for (const article of course.articles) {
-        const matches = article.html.match(/class="quiz-block"/g);
-        if (matches) count += matches.length;
+        for (const html of htmlVariants(article.html)) {
+          const matches = html.match(/class="quiz-block"/g);
+          if (matches) count += matches.length;
+        }
       }
     }
     expect(count).toBeGreaterThan(0);
@@ -47,26 +57,28 @@ describe('compile-learn quiz integration', () => {
     const re = /data-quiz="([^"]*)"/g;
     for (const course of manifest.courses) {
       for (const article of course.articles) {
-        let m: RegExpExecArray | null;
-        while ((m = re.exec(article.html)) !== null) {
-          const encoded = m[1];
-          const decoded = encoded
-            .replace(/&quot;/g, '"')
-            .replace(/&#39;/g, "'")
-            .replace(/&amp;/g, '&');
-          let quiz: unknown;
-          expect(() => {
-            quiz = JSON.parse(decoded);
-          }).not.toThrow();
-          // Verify structure
-          const q = quiz as Record<string, unknown>;
-          expect(q).toHaveProperty('question');
-          expect(q).toHaveProperty('options');
-          expect(q).toHaveProperty('explanation');
-          expect(Array.isArray(q.options)).toBe(true);
-          const opts = q.options as Array<{ text: string; correct: boolean }>;
-          expect(opts.length).toBeGreaterThanOrEqual(2);
-          expect(opts.some((o) => o.correct)).toBe(true);
+        for (const html of htmlVariants(article.html)) {
+          let m: RegExpExecArray | null;
+          while ((m = re.exec(html)) !== null) {
+            const encoded = m[1];
+            const decoded = encoded
+              .replace(/&quot;/g, '"')
+              .replace(/&#39;/g, "'")
+              .replace(/&amp;/g, '&');
+            let quiz: unknown;
+            expect(() => {
+              quiz = JSON.parse(decoded);
+            }).not.toThrow();
+            // Verify structure
+            const q = quiz as Record<string, unknown>;
+            expect(q).toHaveProperty('question');
+            expect(q).toHaveProperty('options');
+            expect(q).toHaveProperty('explanation');
+            expect(Array.isArray(q.options)).toBe(true);
+            const opts = q.options as Array<{ text: string; correct: boolean }>;
+            expect(opts.length).toBeGreaterThanOrEqual(2);
+            expect(opts.some((o) => o.correct)).toBe(true);
+          }
         }
       }
     }
@@ -77,8 +89,10 @@ describe('compile-learn quiz integration', () => {
     const re = /<div class="quiz-block"(?![^>]*data-quiz)/g;
     for (const course of manifest.courses) {
       for (const article of course.articles) {
-        const broken = article.html.match(re);
-        expect(broken).toBeNull();
+        for (const html of htmlVariants(article.html)) {
+          const broken = html.match(re);
+          expect(broken).toBeNull();
+        }
       }
     }
   });
@@ -92,8 +106,10 @@ describe('compile-learn quiz integration', () => {
 
     for (const course of manifest.courses) {
       for (const article of course.articles) {
-        for (const pattern of forbiddenPatterns) {
-          expect(pattern.test(article.html)).toBe(false);
+        for (const html of htmlVariants(article.html)) {
+          for (const pattern of forbiddenPatterns) {
+            expect(pattern.test(html)).toBe(false);
+          }
         }
       }
     }

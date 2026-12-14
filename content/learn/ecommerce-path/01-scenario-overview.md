@@ -3,6 +3,7 @@ title: "Scenario Overview"
 slug: scenario-overview
 description: "Meet the E-Commerce Platform — a marketplace that needs an ontology to connect buyers, products, carts, orders, and reviews."
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The scenario

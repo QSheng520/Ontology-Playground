@@ -4,6 +4,7 @@ slug: what-is-an-ontology
 description: A beginner-friendly introduction to ontologies — what they are, why they matter, and how they help us model the real world as connected data.
 order: 1
 embed: official/cosmic-coffee
+reviewStatus: under-human-review
 ---
 
 ## Thinking in graphs

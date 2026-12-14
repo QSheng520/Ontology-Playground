@@ -4,6 +4,7 @@ slug: ontology-design-patterns
 description: Practical naming conventions, modelling patterns, and common anti-patterns to avoid when designing ontologies for data platforms.
 order: 5
 embed: official/healthcare
+reviewStatus: under-human-review
 ---
 
 ## Name things for humans

@@ -3,6 +3,7 @@ title: "Organization Core"
 slug: organization-core
 description: "Define Employee, Department, and Position to model core organizational structure."
 order: 2
+reviewStatus: under-human-review
 ---
 
 ## Building the organizational backbone

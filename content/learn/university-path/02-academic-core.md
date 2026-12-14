@@ -4,6 +4,7 @@ slug: academic-core
 description: "Define Student, Course, and Enrollment — the junction entity pattern that powers academic record-keeping."
 order: 2
 embed: official/university-step-1
+reviewStatus: under-human-review
 ---
 
 ## The academic record foundation

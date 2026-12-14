@@ -4,6 +4,7 @@ slug: complete-university
 description: "Add Department to complete the university ontology — organizing faculty, courses, and students into academic programs."
 order: 4
 embed: official/university-step-3
+reviewStatus: under-human-review
 ---
 
 ## Organizational structure

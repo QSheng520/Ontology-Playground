@@ -4,6 +4,7 @@ slug: factory-floor
 description: "Define Machine and Sensor — the IoT foundation that monitors factory equipment in real time."
 order: 2
 embed: official/manufacturing-step-1
+reviewStatus: under-human-review
 ---
 
 ## The IoT foundation

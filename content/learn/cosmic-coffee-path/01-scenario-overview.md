@@ -3,6 +3,7 @@ title: "Scenario Overview"
 slug: scenario-overview
 description: "Meet Fourth Coffee — a modern coffee chain that needs an ontology to unify data across stores, suppliers, and orders."
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The scenario

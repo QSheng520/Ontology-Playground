@@ -26,13 +26,21 @@ cover the supported theme palettes.
 
 ### Bilingual UI (English / 中文)
 
-A language switcher in the header toggles the application chrome between
-English and Simplified Chinese instantly, without a reload. The choice persists
-in `localStorage` and updates `<html lang>` (`en` / `zh-CN`) so assistive
-technology announces the active language. Catalogue metadata, learning
-articles, and ontology data stay in their source language — user-authored and
-imported RDF labels are never translated. The standalone embed widget remains
-English.
+A language switcher in the header — and in the Ontology School header — toggles
+the application between English and Simplified Chinese instantly, without a
+reload. The choice persists in `localStorage` and updates `<html lang>`
+(`en` / `zh-CN`) so assistive technology announces the active language.
+
+Ontology School content supports sidecar translations (`*.zh.md`). All 13
+courses and 61 articles currently ship with Simplified Chinese translations, so
+course metadata, article titles, bodies, quizzes, and presentation slides all
+follow the selected language. Any future article without a sidecar falls back to
+the English original with an “English original” badge and an explicit `lang`
+marker so screen readers use the right pronunciation. Chinese translations are
+marked `under-human-review` until a reviewer has checked terminology and quiz
+answers. Catalogue metadata, ontology/RDF labels, and user-authored data stay in
+their source language and are never machine-translated. The standalone embed
+widget remains English.
 
 ### Interactive Graph Exploration
 
@@ -222,7 +230,10 @@ learning paths and hands-on labs:
 
 Every article supports **presentation mode** (slides split at `##` headings)
 and includes **interactive quizzes** with instant feedback. Ontology embeds
-load live graphs from the catalogue with optional diff highlighting.
+load live graphs from the catalogue with optional diff highlighting. Every
+course and article includes a Simplified Chinese sidecar translation, marked
+`under-human-review` until terminology and quiz answers are reviewed; the
+fallback workflow still handles any future untranslated content.
 
 ### Quest System
 

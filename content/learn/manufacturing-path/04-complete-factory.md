@@ -4,6 +4,7 @@ slug: complete-factory
 description: "Add Quality-Check to complete the manufacturing ontology — closing the loop from production to inspection."
 order: 4
 embed: official/manufacturing-step-3
+reviewStatus: under-human-review
 ---
 
 ## Closing the quality loop

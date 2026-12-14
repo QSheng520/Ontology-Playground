@@ -700,6 +700,8 @@ export const zh: Record<TranslationKey, string> = {
   'learn.before': '之前',
   'learn.after': '之后',
   'learn.toggleFullscreen': '切换全屏',
+  'learn.fallbackEnglish': '英文原文',
+  'learn.fallbackEnglishHelp': '这篇文章暂无简体中文版本。',
   'nlBuilder.connectorConfigInvalid': '生成连接器配置无效。请联系管理员。',
   'nlBuilder.authFailed': '生成授权失败。请通过受保护的网关登录，然后重新加载连接器。',
   'nlBuilder.connectorUnavailable': '生成连接器不可用或尚未配置。请联系管理员。',

@@ -4,6 +4,7 @@ slug: complete-care
 description: "Add Prescription to complete the healthcare ontology — connecting diagnoses to treatments and closing the care cycle."
 order: 4
 embed: official/healthcare-step-3
+reviewStatus: under-human-review
 ---
 
 ## The treatment chain

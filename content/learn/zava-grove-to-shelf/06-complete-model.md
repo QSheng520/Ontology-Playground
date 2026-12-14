@@ -4,6 +4,7 @@ slug: complete-model
 description: Add SustainabilityProgram to close the grove-to-shelf model — 12 entities, 13 relationships, ready for the demo.
 order: 6
 embed: official/zava-grove-to-shelf-step-5
+reviewStatus: under-human-review
 ---
 
 ## The last entity: sustainability

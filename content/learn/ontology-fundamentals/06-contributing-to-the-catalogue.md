@@ -4,6 +4,7 @@ slug: contributing-to-the-catalogue
 description: How to share your ontology with the community — fork, add your RDF and metadata, submit a PR, and see it published in the catalogue.
 order: 6
 embed: official/university
+reviewStatus: under-human-review
 ---
 
 ## The community catalogue

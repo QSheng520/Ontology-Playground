@@ -4,6 +4,7 @@ slug: retail-fulfillment
 description: Add RetailDC, Store and Order to connect Zava's supply chain to its retail partners and to revenue.
 order: 5
 embed: official/zava-grove-to-shelf-step-4
+reviewStatus: under-human-review
 ---
 
 ## Where the supply chain meets the till

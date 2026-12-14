@@ -4,6 +4,7 @@ slug: adding-stores
 description: "Introduce Store locations into the ontology and connect orders to their processing stores."
 order: 3
 embed: official/cosmic-coffee-step-2
+reviewStatus: under-human-review
 ---
 
 ## Where orders happen

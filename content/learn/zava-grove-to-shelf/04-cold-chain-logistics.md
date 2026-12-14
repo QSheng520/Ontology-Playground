@@ -4,6 +4,7 @@ slug: cold-chain-logistics
 description: Add Shipment and ColdChainSensor to model the perishable logistics layer — and the live temperature telemetry that drives Zava's most important alerting rule.
 order: 4
 embed: official/zava-grove-to-shelf-step-3
+reviewStatus: under-human-review
 ---
 
 ## The most expensive minutes in Zava's day

@@ -3,6 +3,7 @@ title: "Scenario Overview"
 slug: scenario-overview
 description: "Meet the HR System scenario and the cross-functional questions your ontology must answer."
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The scenario

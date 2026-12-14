@@ -31,6 +31,62 @@ filesystem. The actual display order comes from the `order` frontmatter field.
 
 ---
 
+## Bilingual content (EN / 中文)
+
+English files remain the source of truth. Simplified Chinese translations are
+optional sidecar files placed next to the English source:
+
+```
+content/learn/
+  ontology-fundamentals/
+    _meta.md                      ← English course metadata
+    _meta.zh.md                   ← Chinese title / description
+    01-what-is-an-ontology.md     ← English article
+    01-what-is-an-ontology.zh.md  ← Chinese article
+```
+
+Rules:
+
+- A `.zh.md` file must have a matching English `.md` file. Orphaned Chinese
+  sidecars fail the build.
+- `_meta.zh.md` contains the Chinese `title` and `description`. Other
+  frontmatter fields are optional and, if repeated, must match the English
+  source.
+- Article sidecars contain `title`, `description`, and translated markdown.
+- Do not rename English files to `.en.md`, and do not create a separate
+  `content/learn/zh/` tree — that would let the course structure drift.
+- Untranslated articles need no sidecar. When the UI language is Chinese they
+  display the English original with an “英文原文” badge.
+- When adding a `.zh.md`, set `reviewStatus: under-human-review` on the English
+  lesson until a reviewer has checked terminology, quiz answers, and ontology
+  references. Remove it after review.
+
+### Source-of-truth fields
+
+`slug`, `order`, `type`, `icon`, `embed`, and `reviewStatus` always come from
+the English file. A Chinese sidecar may repeat them, but the values must match
+exactly or the build fails. This keeps URLs, lesson order, and ontology
+references stable across languages.
+
+### Structural requirements
+
+The compiler verifies that a Chinese sidecar keeps the same structure as its
+English source:
+
+- Same number of `<h2>` headings (presentation slide boundaries).
+- Same number of quiz blocks.
+- Same quiz block syntax (`Q:`, 2+ options, at least one `[correct]`).
+- Chinese body is non-empty and passes the same sanitizer as English content.
+
+### Translation guidance
+
+Translate prose, headings, table text, quiz questions/options/explanations, and
+human-facing notes. Do **not** translate code, RDF/OWL identifiers, entity or
+property IDs, file names, API names, or `<ontology-embed>` `id` / `diff`
+attributes.
+
+---
+
 ## Course metadata (`_meta.md`)
 
 Each course directory must contain a `_meta.md` with YAML-style frontmatter:
@@ -202,6 +258,10 @@ manifest containing all courses and their articles with pre-rendered HTML.
 - `type` is either `path` or `lab`
 - Quiz blocks have a `Q:` line, at least 2 options, and at least one
   `[correct]` option
+- Every `.zh.md` sidecar has a matching English source
+- Chinese `title` / `description` are present and non-empty
+- Repeated source-of-truth fields match the English file
+- Chinese articles keep the same `<h2>` and quiz-block counts as English
 
 If any check fails, the compiler prints an error and exits with code 1.
 
@@ -252,3 +312,5 @@ recompile and refresh the browser after editing content.
 - [ ] `npx tsx scripts/compile-learn.ts` succeeds without errors
 - [ ] `npm test` passes (the compile integration tests validate quiz JSON)
 - [ ] Content reads well in both article view and presentation mode
+- [ ] If a Chinese sidecar exists, its `<h2>` and quiz counts match the English
+      source, and the Chinese content is reviewed

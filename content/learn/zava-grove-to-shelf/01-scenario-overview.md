@@ -3,6 +3,7 @@ title: Scenario Overview
 slug: scenario-overview
 description: Meet Zava — a premium fresh-fruit producer that needs one semantic layer across farms, cold-chain logistics, retail and sustainability.
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The Zava story

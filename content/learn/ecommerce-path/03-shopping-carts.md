@@ -4,6 +4,7 @@ slug: shopping-carts
 description: "Add Shopping-Cart to model active shopping sessions and introduce the one-to-one relationship pattern."
 order: 3
 embed: official/ecommerce-step-2
+reviewStatus: under-human-review
 ---
 
 ## Before the purchase

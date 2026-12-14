@@ -4,6 +4,7 @@ slug: care-delivery
 description: "Define Patient, Provider, and Appointment — the core entities that power healthcare scheduling and care delivery."
 order: 2
 embed: official/healthcare-step-1
+reviewStatus: under-human-review
 ---
 
 ## The care delivery foundation

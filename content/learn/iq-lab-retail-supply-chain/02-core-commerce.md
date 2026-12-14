@@ -4,6 +4,7 @@ slug: core-commerce
 description: Define Customer, Order, and Product — the three foundational entities of any retail ontology — and connect them with relationships.
 order: 2
 embed: official/iq-lab-retail-step-1
+reviewStatus: under-human-review
 ---
 
 ## The foundation

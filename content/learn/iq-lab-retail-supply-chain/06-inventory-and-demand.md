@@ -4,6 +4,7 @@ slug: inventory-and-demand
 description: Add Inventory, Forecast, and DemandSignal to track stock levels and predict future demand across warehouses and regions.
 order: 6
 embed: official/iq-lab-retail-step-5
+reviewStatus: under-human-review
 ---
 
 ## From transactions to planning

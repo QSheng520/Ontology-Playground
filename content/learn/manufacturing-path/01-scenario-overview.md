@@ -3,6 +3,7 @@ title: "Scenario Overview"
 slug: scenario-overview
 description: "Meet the Smart Manufacturing system — an IoT-enabled factory that needs an ontology to connect machines, sensors, production, and quality control."
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The scenario

@@ -3,6 +3,7 @@ title: "Scenario Overview"
 slug: scenario-overview
 description: "Understand the real-world challenge of supply chain resilience — when a single supplier disruption cascades into millions in lost revenue."
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The challenge

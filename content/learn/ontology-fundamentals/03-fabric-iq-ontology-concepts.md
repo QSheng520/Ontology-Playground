@@ -4,6 +4,7 @@ slug: fabric-iq-ontology-concepts
 description: How Microsoft Fabric uses ontologies to power natural-language queries over structured data — entity types, identifier properties, relationships, and cardinality.
 order: 3
 embed: official/ecommerce
+reviewStatus: under-human-review
 ---
 
 ## What is Fabric IQ?

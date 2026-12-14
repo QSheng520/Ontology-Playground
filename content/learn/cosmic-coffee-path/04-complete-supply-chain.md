@@ -4,6 +4,7 @@ slug: complete-supply-chain
 description: "Add Supplier and Shipment to complete the Fourth Coffee ontology — connecting sourcing, logistics, and retail."
 order: 4
 embed: official/cosmic-coffee-step-3
+reviewStatus: under-human-review
 ---
 
 ## Completing the picture

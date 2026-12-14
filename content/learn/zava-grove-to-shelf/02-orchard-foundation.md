@@ -4,6 +4,7 @@ slug: orchard-foundation
 description: Define Grower, Farm, Plot and FruitVariety — the four entities that capture Zava's multi-origin sourcing model.
 order: 2
 embed: official/zava-grove-to-shelf-step-1
+reviewStatus: under-human-review
 ---
 
 ## Where Zava's data starts

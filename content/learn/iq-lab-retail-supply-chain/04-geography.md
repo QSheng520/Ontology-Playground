@@ -4,6 +4,7 @@ slug: geography
 description: Model Region and Store to add geographic structure — where orders are fulfilled and where stores are located.
 order: 4
 embed: official/iq-lab-retail-step-3
+reviewStatus: under-human-review
 ---
 
 ## Adding location context

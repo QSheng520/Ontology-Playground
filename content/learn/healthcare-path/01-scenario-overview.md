@@ -3,6 +3,7 @@ title: "Scenario Overview"
 slug: scenario-overview
 description: "Meet the Healthcare System — a patient care platform that needs an ontology to connect patients, providers, diagnoses, and treatments."
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The scenario

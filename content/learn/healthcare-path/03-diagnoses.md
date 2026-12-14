@@ -4,6 +4,7 @@ slug: diagnoses
 description: "Add Diagnosis to track medical conditions — connecting patients to their clinical findings and providers to their assessments."
 order: 3
 embed: official/healthcare-step-2
+reviewStatus: under-human-review
 ---
 
 ## Recording clinical findings

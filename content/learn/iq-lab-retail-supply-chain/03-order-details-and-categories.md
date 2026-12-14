@@ -4,6 +4,7 @@ slug: order-details-and-categories
 description: Add OrderLine as a linking entity between Order and Product, and introduce ProductCategory for grouping.
 order: 3
 embed: official/iq-lab-retail-step-2
+reviewStatus: under-human-review
 ---
 
 ## The problem with many-to-many

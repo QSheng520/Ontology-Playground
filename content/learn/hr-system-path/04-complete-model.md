@@ -4,6 +4,7 @@ slug: complete-model
 description: "Add PerformanceReview and apply the full HR ontology to real workforce analytics questions."
 order: 4
 embed: community/ravi-chandu/hr-system
+reviewStatus: under-human-review
 ---
 
 ## Completing the people analytics layer

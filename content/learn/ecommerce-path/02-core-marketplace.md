@@ -4,6 +4,7 @@ slug: core-marketplace
 description: "Define Buyer, Product, and Order — the foundational entities that power any e-commerce platform."
 order: 2
 embed: official/ecommerce-step-1
+reviewStatus: under-human-review
 ---
 
 ## The purchase flow

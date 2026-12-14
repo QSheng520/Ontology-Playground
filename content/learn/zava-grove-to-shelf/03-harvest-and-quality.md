@@ -4,6 +4,7 @@ slug: harvest-and-quality
 description: Add HarvestLot and QualityCheck to capture every traceable harvest event and Zava's four-stage quality regime.
 order: 3
 embed: official/zava-grove-to-shelf-step-2
+reviewStatus: under-human-review
 ---
 
 ## Every box has a lot

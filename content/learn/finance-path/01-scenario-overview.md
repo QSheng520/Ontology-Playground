@@ -3,6 +3,7 @@ title: "Scenario Overview"
 slug: scenario-overview
 description: "Meet the Banking & Finance scenario — why financial services need ontologies for customer, account, and product relationships."
 order: 1
+reviewStatus: under-human-review
 ---
 
 ## The scenario

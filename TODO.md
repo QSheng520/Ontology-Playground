@@ -567,12 +567,20 @@ social media) often land on mobile — if users can't interact, adoption stalls.
 - [x] Sync `<html lang>` (`en` / `zh-CN`) for assistive technology
 - [x] Translate all app chrome: header, panels, modals, designer, tour, and
   Ontology School page chrome
-- [x] Keep catalogue content, article markdown, and ontology/RDF labels in their
-  source language
-- [x] Unit tests for lookup, interpolation, key parity, persistence, and
-  `<html lang>` sync
-- [ ] P2: localize catalogue metadata, learning content, and catalogue labels
-  at build time
+- [x] Add an EN/中文 switcher to the Ontology School header
+- [x] Add localized learning-content model (`Localized<T>`) and `.zh.md` / `_meta.zh.md`
+  sidecar compilation with structural validation
+- [x] Render localized course metadata, article titles/bodies, quizzes, and
+  presentation slides; show an “English original” badge and `lang="en"` fallback
+- [x] Simplified Chinese translations for all 13 Ontology School courses and 61
+  articles, including course `_meta.zh.md` files, marked `under-human-review`
+- [x] Keep catalogue content and ontology/RDF labels in their source language;
+  keep English markdown as the source of truth for learn content
+- [x] Unit tests for lookup, interpolation, key parity, persistence,
+  `<html lang>` sync, localization resolution, compiler validation, and Learn
+  page language switching
+- [x] P2: translate all learning paths and labs
+- [ ] P2: localize catalogue metadata and catalogue labels at build time
 - [ ] P2: localize the embeddable widget
 
 ---

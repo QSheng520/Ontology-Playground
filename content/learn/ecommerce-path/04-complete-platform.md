@@ -4,6 +4,7 @@ slug: complete-platform
 description: "Add Review to close the buyer feedback loop and complete the e-commerce ontology."
 order: 4
 embed: official/ecommerce-step-3
+reviewStatus: under-human-review
 ---
 
 ## Closing the feedback loop

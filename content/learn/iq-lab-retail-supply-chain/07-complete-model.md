@@ -4,6 +4,7 @@ slug: complete-model
 description: Add Promotion and Return to finish the full 15-entity retail supply chain ontology — then explore the complete graph.
 order: 7
 embed: official/iq-lab-retail-step-6
+reviewStatus: under-human-review
 ---
 
 ## The final two entities

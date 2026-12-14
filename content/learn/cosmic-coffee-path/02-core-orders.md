@@ -4,6 +4,7 @@ slug: core-orders
 description: "Define Customer, Order, and Product — the foundational entities of the coffee business — and connect them with relationships."
 order: 2
 embed: official/cosmic-coffee-step-1
+reviewStatus: under-human-review
 ---
 
 ## The foundation
