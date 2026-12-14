@@ -189,6 +189,64 @@
   --about-link-hover-color: #D6002A;
 }
 
+/* Language switcher (header) */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+  flex-shrink: 0;
+}
+
+.lang-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.lang-option:hover {
+  color: var(--text-primary);
+}
+
+.lang-option.active {
+  background: var(--ms-blue);
+  color: #FFFFFF;
+}
+
+.lang-option:focus-visible {
+  outline: 2px solid var(--ms-blue);
+  outline-offset: 2px;
+}
+
+.mobile-lang-switch {
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.mobile-lang-switch .lang-option {
+  flex: 1;
+  height: 34px;
+  font-size: 13px;
+}
+
 /* Theme picker (header) */
 .theme-picker {
   position: relative;

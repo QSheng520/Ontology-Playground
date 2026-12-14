@@ -9,6 +9,7 @@ import type {
   RdfDocument,
   ReadyRdfDocument,
 } from '../types/rdfDocument';
+import type { LanguageId, TranslationKey } from '../i18n/types';
 import {
   ensureRdfDocumentReady,
   RdfDocumentError,
@@ -16,11 +17,15 @@ import {
 
 export type ThemeId = 'dark' | 'light' | 'aurora' | 'crimson';
 
-export const THEME_OPTIONS: { id: ThemeId; label: string; swatch: string }[] = [
-  { id: 'dark', label: 'Dark', swatch: '#1B1B1B' },
-  { id: 'light', label: 'Light', swatch: '#F5F5F5' },
-  { id: 'aurora', label: 'Aurora', swatch: '#2AAA92' },
-  { id: 'crimson', label: 'Crimson', swatch: '#D6002A' },
+export const THEME_OPTIONS: {
+  id: ThemeId;
+  labelKey: TranslationKey;
+  swatch: string;
+}[] = [
+  { id: 'dark', labelKey: 'theme.dark', swatch: '#1B1B1B' },
+  { id: 'light', labelKey: 'theme.light', swatch: '#F5F5F5' },
+  { id: 'aurora', labelKey: 'theme.aurora', swatch: '#2AAA92' },
+  { id: 'crimson', labelKey: 'theme.crimson', swatch: '#D6002A' },
 ];
 
 const DARK_BASED_THEMES: ThemeId[] = ['dark', 'aurora'];
@@ -65,6 +70,27 @@ function getInitialTheme(): ThemeId {
 
 const initialTheme = getInitialTheme();
 
+function getInitialLanguage(): LanguageId {
+  if (typeof window === 'undefined' || !('localStorage' in window)) {
+    return 'en';
+  }
+  try {
+    const stored = window.localStorage.getItem('language');
+    return stored === 'zh' ? 'zh' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+/** Keep `<html lang>` in sync so screen readers announce the right language. */
+export function syncDocumentLanguage(language: LanguageId): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+}
+
+const initialLanguage = getInitialLanguage();
+syncDocumentLanguage(initialLanguage);
+
 interface AppState {
   // Ontology State
   currentOntology: Ontology;
@@ -80,7 +106,8 @@ interface AppState {
   showDataBindings: boolean;
   theme: ThemeId;
   darkMode: boolean;
-  
+  language: LanguageId;
+
   // Quest State
   availableQuests: Quest[];
   activeQuest: Quest | null;
@@ -114,6 +141,7 @@ interface AppState {
   toggleDataBindings: () => void;
   setTheme: (theme: ThemeId) => void;
   toggleDarkMode: () => void;
+  setLanguage: (language: LanguageId) => void;
   
   // Quest Actions
   startQuest: (questId: string) => void;
@@ -142,7 +170,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   showDataBindings: false,
   theme: initialTheme,
   darkMode: isDarkTheme(initialTheme),
-  
+  language: initialLanguage,
+
   // Initial Quest State - use default quests for Fourth Coffee
   availableQuests: defaultQuests,
   activeQuest: null,
@@ -248,6 +277,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   toggleDarkMode: () => {
     const next: ThemeId = isDarkTheme(get().theme) ? 'light' : 'dark';
     get().setTheme(next);
+  },
+  setLanguage: (language) => {
+    try {
+      localStorage.setItem('language', language);
+    } catch {
+      // Ignore persistence errors; still update in-memory state
+    }
+    syncDocumentLanguage(language);
+    set({ language });
   },
   
   // Quest Actions

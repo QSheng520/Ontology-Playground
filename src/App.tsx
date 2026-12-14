@@ -29,6 +29,8 @@ import type { CommandItem } from './components';
 import { useAppStore, themeClass, THEME_OPTIONS } from './store/appStore';
 import { useDesignerStore } from './store/designerStore';
 import { useRoute } from './hooks/useRoute';
+import { useTranslation } from './i18n/useTranslation';
+import { translate } from './i18n/translate';
 import { navigate } from './lib/router';
 import { decodeSharePayload } from './lib/shareCodec';
 import { loadCatalogueEntry } from './lib/catalogue';
@@ -63,6 +65,7 @@ function App() {
   const [mobilePanel, setMobilePanel] = useState<'graph' | 'quests' | 'inspector' | 'query'>('graph');
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const { theme, setTheme, earnedBadges, loadOntology } = useAppStore();
+  const { t } = useTranslation();
 
   useEffect(() => {
     openDesignerGeneration.current += 1;
@@ -76,10 +79,14 @@ function App() {
     if (earnedBadges.length > 0) {
       const latestBadge = earnedBadges[earnedBadges.length - 1];
       setToast({
-        message: `Quest Complete! Earned: ${latestBadge.badge}`,
+        message: translate(
+          useAppStore.getState().language,
+          'toast.questComplete',
+          { badge: latestBadge.badge },
+        ),
         icon: latestBadge.icon
       });
-      
+
       const timer = setTimeout(() => setToast(null), 4000);
       return () => clearTimeout(timer);
     }
@@ -107,7 +114,7 @@ function App() {
             setToast({
               message: error instanceof Error
                 ? error.message
-                : 'Failed to load catalogue ontology',
+                : translate(useAppStore.getState().language, 'error.loadCatalogue'),
               icon: '!',
             });
             navigate({ page: 'catalogue' });
@@ -133,7 +140,7 @@ function App() {
             setToast({
               message: error instanceof Error
                 ? error.message
-                : 'Failed to decode shared ontology',
+                : translate(useAppStore.getState().language, 'error.decodeShare'),
               icon: '!',
             });
             navigate({ page: 'home' });
@@ -183,7 +190,7 @@ function App() {
       setToast({
         message: error instanceof Error
           ? error.message
-          : 'Failed to load complete RDF source',
+          : translate(useAppStore.getState().language, 'error.loadRdf'),
         icon: '!',
       });
       return;
@@ -248,16 +255,16 @@ function App() {
 
   // ── Command palette items ──────────────────────────────
   const commands = useMemo<CommandItem[]>(() => [
-    { id: 'catalogue', label: 'Open Catalogue', icon: <LayoutGrid size={18} />, action: openGallery },
-    { id: 'designer', label: 'Open Designer', icon: <PenTool size={18} />, action: openDesigner },
-    { id: 'learn', label: 'Open Ontology School', icon: <BookOpen size={18} />, action: openLearn },
-    { id: 'import-export', label: 'Import / Export', icon: <FileJson size={18} />, action: () => setShowImportExport(true) },
-    { id: 'summary', label: 'View Summary', icon: <FileText size={18} />, action: () => setShowSummary(true) },
-    { id: 'about', label: 'About & Trademark Notice', icon: <Info size={18} />, action: () => setShowAbout(true) },
-    { id: 'help', label: 'Help', icon: <HelpCircle size={18} />, shortcut: '?', action: () => setShowHelp(true) },
-    { id: 'data-sources', label: 'Data Sources', icon: <Database size={18} />, action: () => setShowDataSources(true) },
-    { id: 'theme', label: 'Switch Theme', icon: <Palette size={18} />, action: cycleTheme },
-  ], [openGallery, openDesigner, openLearn, cycleTheme]);
+    { id: 'catalogue', label: t('command.catalogue'), icon: <LayoutGrid size={18} />, action: openGallery },
+    { id: 'designer', label: t('command.designer'), icon: <PenTool size={18} />, action: openDesigner },
+    { id: 'learn', label: t('command.learn'), icon: <BookOpen size={18} />, action: openLearn },
+    { id: 'import-export', label: t('header.importExport'), icon: <FileJson size={18} />, action: () => setShowImportExport(true) },
+    { id: 'summary', label: t('command.summary'), icon: <FileText size={18} />, action: () => setShowSummary(true) },
+    { id: 'about', label: t('command.about'), icon: <Info size={18} />, action: () => setShowAbout(true) },
+    { id: 'help', label: t('header.help'), icon: <HelpCircle size={18} />, shortcut: '?', action: () => setShowHelp(true) },
+    { id: 'data-sources', label: t('header.dataSources'), icon: <Database size={18} />, action: () => setShowDataSources(true) },
+    { id: 'theme', label: t('command.theme'), icon: <Palette size={18} />, action: cycleTheme },
+  ], [openGallery, openDesigner, openLearn, cycleTheme, t]);
 
   // Full-page views
   if (route.page === 'designer') {
@@ -293,23 +300,23 @@ function App() {
       {/* Mobile bottom tabs — visible only on small screens via CSS */}
       <div className="mobile-panel-tabs">
         <button className={`mobile-tab ${mobilePanel === 'graph' ? 'active' : ''}`} onClick={() => setMobilePanel('graph')}>
-          <Search size={18} /> Graph
+          <Search size={18} /> {t('mobile.tabGraph')}
         </button>
         <button className={`mobile-tab ${mobilePanel === 'quests' ? 'active' : ''}`} onClick={() => setMobilePanel('quests')}>
-          <Compass size={18} /> Quests
+          <Compass size={18} /> {t('mobile.tabQuests')}
         </button>
         <button className={`mobile-tab ${mobilePanel === 'inspector' ? 'active' : ''}`} onClick={() => setMobilePanel('inspector')}>
-          <Info size={18} /> Inspector
+          <Info size={18} /> {t('mobile.tabInspector')}
         </button>
         <button className={`mobile-tab ${mobilePanel === 'query' ? 'active' : ''}`} onClick={() => setMobilePanel('query')}>
-          <MessageSquare size={18} /> Query
+          <MessageSquare size={18} /> {t('mobile.tabQuery')}
         </button>
       </div>
 
       {/* Mobile panel drawer — visible only on small screens when a panel is selected */}
       {mobilePanel !== 'graph' && (
         <div className="mobile-panel-drawer">
-          <button className="mobile-panel-close" onClick={() => setMobilePanel('graph')}>✕ Close</button>
+          <button className="mobile-panel-close" onClick={() => setMobilePanel('graph')}>✕ {t('common.close')}</button>
           {mobilePanel === 'quests' && <QuestPanel />}
           {mobilePanel === 'inspector' && (
             <>
