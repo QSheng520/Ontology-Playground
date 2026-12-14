@@ -771,6 +771,7 @@ export const zh: Record<TranslationKey, string> = {
   'share.decompressionFailed': '分享链接无效：解压失败。',
   'share.invalidJson': '分享链接无效：JSON 格式错误。',
   'share.missingOntology': '分享链接无效：缺少本体结构。',
+  'share.invalidBindings': '分享链接无效：数据绑定格式错误。',
   'rdf.editedLiteral': '编辑后的 RDF 字面量',
   'rdf.xmlForbidden': '{{context}}包含 XML 禁止的字符 U+{{code}}。',
   'rdf.patch.ambiguousLiteral': '此可视化值对应多个 RDF 字面量，存在歧义。',

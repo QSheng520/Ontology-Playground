@@ -139,6 +139,19 @@ describe('shareCodec – security', () => {
     await expect(decodeSharePayload(encoded)).rejects.toThrow('Invalid share payload');
   });
 
+  it('rejects non-array data bindings with a localized error', async () => {
+    const encoded = await compressPayload({
+      ontology: { name: 'X', entityTypes: [], relationships: [] },
+      bindings: 'not-an-array',
+    });
+    await expect(decodeSharePayload(encoded)).rejects.toThrow(
+      'Invalid share payload: invalid data bindings',
+    );
+    await expect(decodeSharePayload(encoded, 'zh')).rejects.toThrow(
+      '分享链接无效：数据绑定格式错误。',
+    );
+  });
+
   it('rejects a null payload with a localized error', async () => {
     const encoded = await compressPayload(null);
     await expect(decodeSharePayload(encoded)).rejects.toThrow(

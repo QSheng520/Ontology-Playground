@@ -769,6 +769,7 @@ export const en = {
   'share.decompressionFailed': 'Invalid share payload: decompression failed',
   'share.invalidJson': 'Invalid share payload: malformed JSON',
   'share.missingOntology': 'Invalid share payload: missing ontology structure',
+  'share.invalidBindings': 'Invalid share payload: invalid data bindings',
   'rdf.editedLiteral': 'Edited RDF literal',
   'rdf.xmlForbidden': '{{context}} contains XML-forbidden character U+{{code}}.',
   'rdf.patch.ambiguousLiteral': 'This visual value maps to multiple RDF literals and is ambiguous.',

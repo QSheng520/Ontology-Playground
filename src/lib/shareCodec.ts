@@ -138,6 +138,9 @@ export async function decodeSharePayload(
   ) {
     throw new Error(translate(language, 'share.missingOntology'));
   }
+  if (!Array.isArray(share.bindings)) {
+    throw new Error(translate(language, 'share.invalidBindings'));
+  }
 
   return share as SharePayload;
 }
