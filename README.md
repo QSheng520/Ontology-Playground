@@ -84,9 +84,11 @@ only unambiguous existing labels, comments, and direct named-class
 and undo/redo updates both the graph projection and RDF statement patches
 atomically. Editable literals retain their exact language, datatype, and graph
 identity across successive edits, including when another literal has the same
-text. Source-backed documents stay in this complete mode even when they have
-no projectable classes, so authored starter templates cannot silently replace
-their preserved graph. Ontologies with 1,000 or more projected graph elements
+text. RDF text loaded from the Designer's RDF tab into an authored draft stays
+an editable visual draft; loading it into a source-backed document preserves
+the complete source instead. Source-backed documents stay in this complete
+mode even when they have no projectable classes, so authored starter templates
+cannot silently replace their preserved graph. Ontologies with 1,000 or more projected graph elements
 remain available in the viewer but are not opened in the all-at-once Designer.
 
 ### RDF Import & Export

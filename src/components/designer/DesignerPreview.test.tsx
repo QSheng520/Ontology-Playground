@@ -131,6 +131,63 @@ describe('Designer complete RDF preview', () => {
     expect(onImported).toHaveBeenCalledWith(true);
   });
 
+  it('keeps edited RDF editable when loading into an authored draft', async () => {
+    const onImported = vi.fn();
+    const user = userEvent.setup();
+    render(<StoreRdfPreview onImported={onImported} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Edit RDF')).toBeEnabled();
+    });
+    await user.click(screen.getByText('Edit RDF'));
+    fireEvent.change(screen.getByPlaceholderText(
+      'Paste or edit RDF/XML content here…',
+    ), {
+      target: {
+        value: `<?xml version="1.0"?>
+<rdf:RDF
+  xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+  xmlns:owl="http://www.w3.org/2002/07/owl#"
+  xmlns:ex="https://example.com/">
+  <owl:Ontology rdf:about="https://example.com/ontology">
+    <rdfs:label>Edited ontology</rdfs:label>
+  </owl:Ontology>
+  <owl:Class rdf:about="https://example.com/Order">
+    <rdfs:label>Order</rdfs:label>
+  </owl:Class>
+  <owl:Class rdf:about="https://example.com/Customer">
+    <rdfs:label>Customer</rdfs:label>
+  </owl:Class>
+  <owl:ObjectProperty rdf:about="https://example.com/places">
+    <rdfs:label>places</rdfs:label>
+    <rdfs:domain rdf:resource="https://example.com/Order"/>
+    <rdfs:range rdf:resource="https://example.com/Customer"/>
+  </owl:ObjectProperty>
+</rdf:RDF>`,
+      },
+    });
+    await user.click(screen.getByText('Load into Designer'));
+
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith(true));
+    let state = useDesignerStore.getState();
+    expect(state.rdfDocument).toBeNull();
+    expect(state.ontology.name).toBe('Edited ontology');
+    expect(state.ontology.entityTypes.map((entity) => entity.name).sort())
+      .toEqual(['Customer', 'Order']);
+    expect(state.ontology.relationships).toHaveLength(1);
+
+    act(() => state.addEntity());
+    state = useDesignerStore.getState();
+    expect(state.ontology.entityTypes).toHaveLength(3);
+    act(() => state.addRelationship(
+      state.ontology.entityTypes[1].id,
+      state.ontology.entityTypes[0].id,
+    ));
+    expect(useDesignerStore.getState().ontology.relationships)
+      .toHaveLength(2);
+  });
+
   it('does not rewrite encoding attributes in XML literal processing instructions', async () => {
     const source = `<rdf:RDF
   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"

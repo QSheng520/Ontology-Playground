@@ -408,6 +408,10 @@ export function RdfPreview({
           baseIri: rdfDocument?.source.baseIri,
         },
       );
+      // RDF edited in the Designer stays part of the authored draft when the
+      // starting draft has no source document. Source-backed drafts keep the
+      // complete imported document and remain in bounded complete-RDF mode.
+      const nextRdfDocument = rdfDocument ? parsed.document : null;
       if (requestId !== importRequestId.current) return;
       if (submittedTextRevision !== importTextRevision.current) {
         setImportError(t('designer.preview.textChangedWhileLoading'));
@@ -428,7 +432,7 @@ export function RdfPreview({
         }));
         return;
       }
-      loadDraft(parsed.ontology, parsed.document);
+      loadDraft(parsed.ontology, nextRdfDocument);
       editBaseline.current = null;
       setImportMode(false);
       setImportText('');
