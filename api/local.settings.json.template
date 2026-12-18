@@ -6,7 +6,7 @@
     "AzureWebJobsStorage": "",
     "AI_CONNECTORS_ENABLED": "false",
     "AI_CONNECTOR": "azure-openai",
-    "AI_ALLOWED_ORIGIN": "http://localhost:5173",
+    "AI_ALLOWED_ORIGIN": "http://localhost:5199",
     "AZURE_OPENAI_ENDPOINT": "https://YOUR-RESOURCE.openai.azure.com/",
     "AZURE_OPENAI_API_KEY": "YOUR-API-KEY",
     "AZURE_OPENAI_DEPLOYMENT": "gpt-4o-mini"

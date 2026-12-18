@@ -203,7 +203,7 @@ npm install
 npm run dev
 ```
 
-http://localhost:5173 にアクセスしてください。
+http://localhost:5199 にアクセスしてください。
 
 ### プロダクションビルド
 

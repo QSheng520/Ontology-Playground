@@ -32,6 +32,8 @@ export default defineConfig({
     },
   },
   server: {
+    port: 5199,
+    strictPort: true,
     proxy: {
       // GitHub OAuth device-flow endpoints don't support CORS — proxy in dev
       '/__github/login/device/code': {
