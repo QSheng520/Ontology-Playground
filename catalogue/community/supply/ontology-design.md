@@ -1,9 +1,9 @@
 # 工厂产线、设备、备件与维护文档 Ontology 设计方案
 
-> 状态：Draft v0.2，待评审
+> 状态：Implemented v1.0
 >
 > 数据依据：`catalogue/community/supply/map.json`（2026-12-18 盘点）
-> 本阶段范围：确认语义模型、产线字典与数据映射规则，不生成 `ontology.rdf`、`metadata.json` 或实例数据。
+> 当前交付：已生成并收录 `catalogue/community/supply/supply/ontology.rdf` 与 `metadata.json`；本文件继续说明语义模型、产线字典、数据映射规则和后续实例转换边界。
 
 ## 1. 背景与目标
 
@@ -185,26 +185,27 @@ graph LR
 
 ## 8. 实施计划
 
-### 阶段 1：设计评审（当前）
+### 阶段 1：设计评审（已完成）
 
 - 已确认 7 类实体和 11 条关系。
 - 已确认不单独建立故障现象和基本条件参数实体，均改为简单文字属性或文档证据。
 - 已确认使用 7 条固定产线：`GEN`、`LLP`、`IC`、`GUM`、`SKT`、`DD`、`SUG`。
-- 已确认本体直接放在当前 `catalogue/community/supply/` 目录。
+- 已确认本体放在当前目录下的 `catalogue/community/supply/supply/` 子目录。
 
-### 阶段 2：生成可编辑本体
+### 阶段 2：生成可编辑本体（已完成）
 
-按确认结果，直接在当前目录生成：
+按确认结果，在当前目录的 `supply/` 子目录生成：
 
 ```text
 catalogue/community/supply/
 ├── map.json
 ├── ontology-design.md
-├── metadata.json
-└── ontology.rdf
+└── supply/
+    ├── metadata.json
+    └── ontology.rdf
 ```
 
-目录冲突说明：当前 `scripts/compile-catalogue.ts` 对 community 目录按 `community/<owner>/<slug>/` 两层结构发现条目。直接把 `ontology.rdf` 放进 `catalogue/community/supply/` 会被视为 owner 目录，而不会被 catalogue 编译器自动索引。实施阶段必须同步处理这一约束，可选方式包括为当前目录增加显式条目发现规则，或明确采用手动导入并保留现有校验命令；不能只放 RDF 后假定它会出现在 Catalogue 列表里。
+目录发现说明：采用标准的 `community/<owner>/<slug>/` 结构。`catalogue/community/supply/supply/` 会编译为 `community/supply/supply`，可直接在 Catalogue 页面中打开；`map.json` 和本设计稿保留在上一级 `catalogue/community/supply/` 目录中。
 
 建议的元数据基线：
 
@@ -213,6 +214,7 @@ catalogue/community/supply/
   "name": "Factory Maintenance and Asset Knowledge",
   "description": "An ontology for factory production lines, equipment modules, spare parts, maintenance notes, manuals, pages, and visual evidence.",
   "category": "manufacturing",
+  "author": "QSheng520",
   "tags": [
     "factory",
     "production-line",
@@ -227,7 +229,7 @@ catalogue/community/supply/
 实现后执行：
 
 ```bash
-npm run validate -- catalogue/community/supply/ontology.rdf
+npm run validate -- catalogue/community/supply/supply/ontology.rdf
 npm run catalogue:build
 npx tsc --noEmit
 npm run build
@@ -250,11 +252,10 @@ npm run build
 3. 产线字典完整包含 `GEN`、`LLP`、`IC`、`GUM`、`SKT`、`DD`、`SUG` 七项。
 4. `map.json` 中四类主要数据结构都有明确映射：普通文档、BC 文档、设备/模块图片、文档页面。
 5. 不把参数行误判成备件，不把图片文件名误判成正式备件编码，不把设备编码误判成产线编码。
-6. 本体文件直接位于 `catalogue/community/supply/`；完成目录发现规则适配后，RDF 校验与构建通过。
+6. 本体文件位于 `catalogue/community/supply/supply/`，由 catalogue 编译器收录为 `community/supply/supply`，RDF 校验与构建通过。
 
 ## 10. 待确认问题
 
-1. 直接放在当前目录后，实施阶段是否允许同步调整 catalogue 发现规则，还是接受“手动导入本体、不进入自动 Catalogue 索引”？
-2. 当前 `map.json` 只有 `LLP`、`IC` 数据；其余 5 条产线是否后续会提供同结构目录或数据文件？
-3. 后续是否需要在 `ontology.rdf` 之外生成 `map.json` 的实例数据转换产物？
-4. 文档类型缩写是否已有正式业务全称？如没有，首版保留原编码。
+1. 当前 `map.json` 只有 `LLP`、`IC` 数据；其余 5 条产线是否后续会提供同结构目录或数据文件？
+2. 后续是否需要在 `ontology.rdf` 之外生成 `map.json` 的实例数据转换产物？
+3. 文档类型缩写是否已有正式业务全称？如没有，首版保留原编码。

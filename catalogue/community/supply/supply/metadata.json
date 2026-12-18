@@ -1,0 +1,15 @@
+{
+  "name": "Factory Maintenance and Asset Knowledge",
+  "description": "An ontology for factory production lines, equipment modules, spare parts, maintenance notes, manuals, pages, and visual evidence.",
+  "icon": "🏭",
+  "category": "manufacturing",
+  "author": "QSheng520",
+  "tags": [
+    "factory",
+    "production-line",
+    "equipment",
+    "spare-parts",
+    "maintenance",
+    "manual"
+  ]
+}
